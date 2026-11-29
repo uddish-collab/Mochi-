@@ -1,38 +1,20 @@
-// Coucou for Windows — app wiring and the commands the island calls.
+// Mochi for Windows — app wiring and the commands the island calls.
 
-mod agent_hooks;
-mod agents;
-mod chat;
-mod claude;
-mod codex_plan;
-mod config_file;
 mod desktop;
-mod files;
 mod github;
-mod hooks;
 mod i18n;
-mod identity;
 mod integrations;
 mod island;
-mod local_chat;
 mod log;
-mod net;
-mod openai_compat;
-mod pipe;
 mod platform;
 #[cfg(target_os = "linux")]
 mod portal;
-mod recap;
 mod secrets;
-mod session_window;
 mod settings;
 mod shortcuts;
 mod sounds;
 mod tray;
 mod visibility;
-mod voice;
-#[cfg(windows)]
-mod webview_drop;
 
 use std::process::Command;
 use std::sync::atomic::Ordering;
@@ -42,11 +24,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_autostart::{ManagerExt, MacosLauncher};
 
-use chat::{Chat, ChatContext, ChatReply};
-use files::DroppedFile;
-use hooks::{HookPreview, HookStatus};
 use island::{PollGate, ScreenInfo};
-use pipe::Pending;
 use settings::Settings;
 
 pub struct Shared {
@@ -60,7 +38,6 @@ pub struct BootInfo {
     settings: Settings,
     screen: ScreenInfo,
     version: String,
-    hook_path: String,
     /// False where the OS has no global cursor (Wayland): the page then reports
     /// the cursor from its own mouse events.
     cursor_poll: bool,
@@ -68,17 +45,12 @@ pub struct BootInfo {
 
 #[tauri::command]
 fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
-    let mut settings = shared.settings.lock().unwrap().clone();
-    // The real state of ~/.claude/settings.json wins over whatever we stored.
-    let hooks_status = hooks::status();
-    settings.hooks_installed = hooks_status.installed;
-    settings.plan_relay_installed = hooks_status.plan_relay_installed;
+    let settings = shared.settings.lock().unwrap().clone();
     let screen = island::screen_info(&app, &settings.screen);
     BootInfo {
         settings,
         screen,
         version: env!("CARGO_PKG_VERSION").to_string(),
-        hook_path: settings::hook_exe_path().to_string_lossy().to_string(),
         cursor_poll: platform::CURSOR_POLL,
     }
 }
@@ -133,7 +105,7 @@ fn set_system_languages(app: AppHandle, languages: Vec<String>) {
 fn language_changed(app: &AppHandle) {
     tray::retitle(app);
     if let Some(window) = app.get_webview_window("settings") {
-        let _ = window.set_title(&i18n::t("Settings — Coucou"));
+        let _ = window.set_title(&i18n::t("Settings — Mochi"));
     }
 }
 
@@ -233,70 +205,6 @@ fn open_in_vscode(path: Option<String>) -> bool {
     false
 }
 
-/// "Open terminal": brings forward the terminal or editor window the session
-/// runs in, when it was found (see session_window.rs); otherwise opens the
-/// folder in VS Code, as before.
-#[tauri::command]
-fn open_session(session_id: Option<String>, path: Option<String>) -> bool {
-    let Some(owners) = session_id.as_deref().and_then(session_window::lookup) else {
-        return open_in_vscode(path);
-    };
-    let folder = path.as_deref().map(session_window::folder_name).unwrap_or_default().to_string();
-    #[cfg(windows)]
-    {
-        if platform::focus_session_window(&owners, &folder) {
-            return true;
-        }
-        open_in_vscode(path)
-    }
-    // Linux asks the display server, KWin or the terminal, which can take a
-    // moment: never on the UI thread a sync command runs on. VS Code still
-    // opens when none of them could bring the window forward.
-    #[cfg(target_os = "linux")]
-    {
-        std::thread::spawn(move || {
-            if !platform::focus_session_window(&owners, &folder) {
-                open_in_vscode(path);
-            }
-        });
-        true
-    }
-}
-
-/// The Claude Desktop pill's target: the Claude app (Windows only — it has no
-/// Linux build).
-#[tauri::command]
-fn open_claude_desktop() -> bool {
-    platform::open_claude_desktop()
-}
-
-/// The file behind a live diff, if it may be handed to the editor: an existing
-/// regular file given by its full path. Anything else — a relative path, a
-/// folder, a path `code` could read as an option — goes no further.
-fn diff_file(path: &str) -> Option<&std::path::Path> {
-    let p = std::path::Path::new(path);
-    (p.is_absolute() && p.is_file()).then_some(p)
-}
-
-/// The diff card's ↗: opens the edited file in VS Code when `code` is on PATH,
-/// otherwise shows its folder. The file itself is never opened by its type —
-/// xdg-open or Explorer would run a script that Claude just wrote.
-#[tauri::command]
-fn open_file_in_vscode(path: String) -> bool {
-    let Some(file) = diff_file(&path) else { return false };
-    if let Some(code) = platform::find_on_path("code") {
-        let mut cmd = Command::new(code);
-        cmd.arg(file);
-        if platform::no_console(&mut cmd).spawn().is_ok() {
-            return true;
-        }
-    }
-    if let Some(folder) = file.parent().filter(|d| d.is_dir()) {
-        platform::reveal_folder(&folder.to_string_lossy());
-    }
-    false
-}
-
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     app.exit(0);
@@ -309,161 +217,7 @@ fn set_paused(paused: bool) {
     integrations::set_paused(paused);
 }
 
-// ── Claude Code hooks ─────────────────────────────────────────────────────────
-
-#[tauri::command]
-fn hooks_status() -> HookStatus {
-    hooks::status()
-}
-
-/// Pill ID → whether that agent's hooks reach Coucou. Read-only.
-#[tauri::command]
-fn agent_hooks_status() -> std::collections::HashMap<String, bool> {
-    agent_hooks::status()
-}
-
-/// Returns the diff the user has to look at before anything is written.
-#[tauri::command]
-fn hooks_preview(install: bool) -> Result<HookPreview, String> {
-    hooks::preview(install)
-}
-
-/// Only ever called from an explicit click in the settings window.
-#[tauri::command]
-fn hooks_apply(
-    app: AppHandle,
-    shared: State<Shared>,
-    install: bool,
-    fingerprint: String,
-) -> Result<String, String> {
-    // The fingerprint comes from the preview the user actually looked at, so a
-    // settings.json that changed in between is refused rather than overwritten.
-    let backup = hooks::write(install, &fingerprint)?;
-    let updated = {
-        let mut current = shared.settings.lock().unwrap();
-        current.hooks_installed = install;
-        if let Err(err) = settings::save(&current) {
-            log::line(format!("could not save settings: {err}"));
-        }
-        current.clone()
-    };
-    let _ = app.emit("settings-changed", updated);
-    Ok(backup)
-}
-
-// ── Other agents' hooks and plugins ──────────────────────────────────────────
-
-#[tauri::command]
-fn agent_hooks_list() -> Vec<agents::AgentStatus> {
-    agents::list()
-}
-
-/// The diff the user has to look at before anything is written.
-#[tauri::command]
-fn agent_hooks_preview(agent: String, install: bool) -> Result<config_file::Plan, String> {
-    agents::preview(&agent, install)
-}
-
-/// Only ever called from an explicit click in the settings window, with the
-/// fingerprint of the preview the user looked at.
-#[tauri::command]
-fn agent_hooks_apply(agent: String, install: bool, fingerprint: String) -> Result<String, String> {
-    let backups = agents::apply(&agent, install, &fingerprint)?;
-    let done = if install { "installed" } else { "removed" };
-    log::line(format!("agent hooks {done} for {agent}"));
-    Ok(backups)
-}
-
-// ── Plan usage ────────────────────────────────────────────────────────────────
-
-/// The diff of putting the plan usage relay into (or taking it out of) the
-/// status line, before anything is written.
-#[tauri::command]
-fn status_line_preview(install: bool) -> Result<HookPreview, String> {
-    hooks::status_line_preview(install)
-}
-
-/// Only ever called from an explicit click in the settings window.
-#[tauri::command]
-fn status_line_apply(
-    app: AppHandle,
-    shared: State<Shared>,
-    install: bool,
-    fingerprint: String,
-) -> Result<String, String> {
-    let backup = hooks::status_line_write(install, &fingerprint)?;
-    let updated = {
-        let mut current = shared.settings.lock().unwrap();
-        current.plan_relay_installed = install;
-        // As on the Mac: taking the relay out turns the pill off with it.
-        if !install {
-            current.show_plan_in_notch = false;
-        }
-        if let Err(err) = settings::save(&current) {
-            log::line(format!("could not save settings: {err}"));
-        }
-        current.clone()
-    };
-    let _ = app.emit("settings-changed", updated);
-    Ok(backup)
-}
-
-/// Codex plan usage, asked of the Codex CLI (`codex app-server`) when its pill
-/// shows. Off the main thread: it can take a few seconds.
-#[tauri::command]
-async fn codex_plan_usage() -> Option<serde_json::Value> {
-    tauri::async_runtime::spawn_blocking(codex_plan::read).await.ok().flatten()
-}
-
-#[tauri::command]
-fn approval_decision(app: AppHandle, request_id: String, decision: String) {
-    recap::record_decision(&app, &request_id, &decision);
-    pipe::answer(&app, &request_id, &decision);
-}
-
-/// An option picked on the island for a question Claude Code asked.
-#[tauri::command]
-fn approval_answer(
-    app: AppHandle,
-    request_id: String,
-    answers: std::collections::HashMap<String, serde_json::Value>,
-) {
-    // An answered question is not an Allow / Deny: nothing for the recap.
-    recap::forget_request(&app, &request_id);
-    pipe::answer_question(&app, &request_id, &answers);
-}
-
-/// The island has the card on screen, so the long wait for a human may begin.
-/// Until this arrives the relay only waits a few hundred milliseconds, which is
-/// what stops a paused or unresponsive island from freezing Claude Code.
-#[tauri::command]
-fn approval_ack(app: AppHandle, request_id: String) {
-    pipe::acknowledge(&app, &request_id);
-}
-
-/// Nobody can act on this request — the island is paused, or another card is
-/// already up. Claude Code falls back to asking in the terminal immediately.
-#[tauri::command]
-fn approval_decline(app: AppHandle, request_id: String) {
-    recap::forget_request(&app, &request_id);
-    pipe::decline(&app, &request_id);
-}
-
-// ── Chat, files and secrets ───────────────────────────────────────────────────
-
-/// One chat turn with the provider picked in the chat view. API keys and any
-/// file bytes stay on the Rust side.
-#[tauri::command]
-async fn chat_send(
-    app: AppHandle,
-    shared: State<'_, Shared>,
-    chat: State<'_, Chat>,
-    query: String,
-    context: Option<ChatContext>,
-) -> Result<ChatReply, String> {
-    let settings = shared.settings.lock().unwrap().clone();
-    chat::send(&app, &chat, &settings, query, context).await
-}
+// ── GitHub auth & refresh ─────────────────────────────────────────────────────
 
 /// Opens the provider's official CLI so the user can switch its signed-in account.
 #[tauri::command]
@@ -589,81 +343,6 @@ fn account_auth(app: AppHandle, provider: String, account: Option<String>) -> Re
     { let _ = (app, provider, account); Err("Account sign-in from Mochi is currently supported on Windows only.".into()) }
 }
 
-/// Settings → Local models → Connect: does the server answer, and with which models?
-#[tauri::command]
-async fn local_connect(provider: String, url: String) -> Result<local_chat::Connected, String> {
-    local_chat::connect(&provider, &url).await
-}
-
-/// Stores the custom server's key for the address typed next to it; it is only
-/// ever sent to that address.
-#[tauri::command]
-fn local_set_key(url: String, key: String) -> Result<(), String> {
-    local_chat::set_custom_key(&url, &key)
-}
-
-#[tauri::command]
-fn chat_reset(chat: State<Chat>) {
-    chat.reset();
-}
-
-/// Copies a dropped file into the inbox and reports its name back.
-#[tauri::command]
-fn ingest_file(path: String) -> Result<DroppedFile, String> {
-    files::ingest(&path)
-}
-
-/// The island may only ask whether a key exists — never read it.
-#[tauri::command]
-fn secret_present(key: String) -> bool {
-    if key == "github-token" {
-        return integrations::github_token().is_some();
-    }
-    secrets::present(&key)
-}
-
-#[tauri::command]
-fn secret_set(app: AppHandle, key: String, value: String) -> Result<(), String> {
-    // Bound to its server's address: only local_set_key may store it.
-    if key == local_chat::CUSTOM_KEY {
-        return Err("use local_set_key".into());
-    }
-    let before = (key == "github-token").then(|| secrets::get(&key));
-    secrets::set(&key, &value)?;
-    if let Some(before) = before {
-        if secrets::get(&key) != before {
-            integrations::github_token_changed(&app);
-        }
-    }
-    Ok(())
-}
-
-#[tauri::command]
-fn secret_clear(app: AppHandle, key: String) -> Result<(), String> {
-    let had = key == "github-token" && secrets::present(&key);
-    secrets::clear(&key)?;
-    if had {
-        integrations::github_token_changed(&app);
-    }
-    Ok(())
-}
-
-/// Opens the configured n8n instance — the URL lives in the Credential Manager.
-#[tauri::command]
-fn open_n8n() {
-    if let Some(url) = secrets::get("n8n-url") {
-        open_url(url);
-    }
-}
-
-/// Refresh buttons in the integration cards.
-#[tauri::command]
-async fn refresh_integration(app: AppHandle, id: String) {
-    integrations::poll_once(app, &id).await;
-}
-
-/// The GitHub card was opened: refetch its `section` ("pulse" or "activity")
-/// if it is stale. The pollers still decline while the pill is off or paused.
 #[tauri::command]
 fn github_refresh(section: String) {
     integrations::github_refresh_if_stale(&section);
@@ -731,7 +410,7 @@ fn create_settings_window(app: &AppHandle) {
     let url = settings_page_url(app);
     match WebviewWindowBuilder::new(app, "settings", url)
         .additional_browser_args(BROWSER_ARGS)
-        .title(i18n::t("Settings — Coucou"))
+        .title(i18n::t("Settings — Mochi"))
         .inner_size(560.0, 680.0)
         .min_inner_size(460.0, 480.0)
         .resizable(true)
@@ -796,10 +475,7 @@ pub fn run() {
             settings: Mutex::new(loaded.clone()),
             gate: gate.clone(),
         })
-        .manage(Pending::default())
-        .manage(Chat::default())
         .manage(shortcuts::Registry::default())
-        .manage(recap::load())
         .invoke_handler(tauri::generate_handler![
             boot,
             save_settings,
@@ -812,53 +488,16 @@ pub fn run() {
             list_monitors,
             open_url,
             open_in_vscode,
-            open_session,
-            open_claude_desktop,
-            open_file_in_vscode,
             quit_app,
-            hooks_status,
-            agent_hooks_status,
-            hooks_preview,
-            hooks_apply,
-            agent_hooks_list,
-            agent_hooks_preview,
-            agent_hooks_apply,
-            status_line_preview,
-            status_line_apply,
-            codex_plan_usage,
-            approval_decision,
-            approval_answer,
-            approval_ack,
-            approval_decline,
             log_line,
-            chat_send,
             github_auth_accounts,
             account_auth,
-            local_connect,
-            local_set_key,
-            chat_reset,
-            ingest_file,
-            secret_present,
-            secret_set,
-            secret_clear,
-            refresh_integration,
             github_refresh,
             github_refresh_now,
-            open_n8n,
-                        open_settings_window,
-            
+            open_settings_window,
             set_paused,
             shortcuts_status,
             shortcuts_suspend,
-            voice::voice_transcribe,
-            recap::recap_history,
-            recap::recap_prefs,
-            recap::recap_set_enabled,
-            recap::recap_set_hide_projects,
-            recap::recap_mark_shown,
-            recap::recap_clear,
-            recap::recap_save_png,
-            recap::recap_reveal_saved,
             desktop::desktop_mochi_info,
             desktop::desktop_mochi_pick_up,
             desktop::desktop_mochi_carry,
@@ -884,16 +523,7 @@ pub fn run() {
             desktop::setup(&handle);
 
             if let Some(win) = island::window(&handle) {
-                // Where Tauri takes the drop itself (Linux), its paths are the
-                // ones ingest_file may copy (files.rs).
-                win.on_window_event(|event| {
-                    if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
-                        files::allow_dropped(paths.iter().map(|p| p.to_string_lossy().to_string()));
-                    }
-                });
                 platform::make_non_activating(&win);
-                #[cfg(windows)]
-                webview_drop::install(&handle);
                 island::apply_geometry(&handle, &loaded.screen, false);
                 let _ = win.show();
             }
@@ -932,9 +562,7 @@ pub fn run() {
             gate.set_active(true);
             island::spawn_cursor_poll(handle.clone(), gate.clone());
 
-            log::line(format!("--- Coucou {} started ---", env!("CARGO_PKG_VERSION")));
-            hooks::ensure_hook_exe(&handle);
-            pipe::start(handle.clone());
+            log::line(format!("--- Mochi {} started ---", env!("CARGO_PKG_VERSION")));
             integrations::start(handle.clone());
             shortcuts::apply(&handle, &loaded.shortcuts);
             // After the other shortcuts, so applying them can't undo ours.
@@ -949,12 +577,12 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Coucou");
+        .expect("error while running Mochi");
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{diff_file, github_auth_cli_args};
+    use super::github_auth_cli_args;
     #[cfg(windows)]
     use super::{github_auth_process, GITHUB_AUTH_CREATE_NEW_CONSOLE};
 
@@ -986,23 +614,5 @@ mod tests {
         let fallback_args: Vec<String> = fallback.get_args().map(|arg| arg.to_string_lossy().into_owned()).collect();
         assert_eq!(fallback.get_program(), gh.as_os_str());
         assert_eq!(fallback_args, args);
-    }
-
-    #[test]
-    fn only_an_existing_file_by_its_full_path_reaches_the_editor() {
-        let dir = std::env::temp_dir().join(format!("coucou-diff-file-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("edited.ts");
-        std::fs::write(&file, "x").unwrap();
-
-        assert!(diff_file(&file.to_string_lossy()).is_some());
-        // A folder, a missing file, a relative path or an option never pass.
-        assert!(diff_file(&dir.to_string_lossy()).is_none());
-        assert!(diff_file(&dir.join("missing.ts").to_string_lossy()).is_none());
-        assert!(diff_file("edited.ts").is_none());
-        assert!(diff_file("--help").is_none());
-        assert!(diff_file("").is_none());
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

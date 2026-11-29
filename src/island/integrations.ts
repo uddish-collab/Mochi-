@@ -83,38 +83,15 @@ function refreshGitHubWhenShown() {
  * pill fed by hook events (Mac #183), nothing at all for Claude Desktop.
  */
 export async function refreshConfigured() {
-  const hooks = (await Bridge.agentHooksStatus()) ?? null;
   for (const def of availablePills(State.os)) {
-    let configured: boolean;
+    let configured = true;
     let githubAccounts: GitHubAccount[] | undefined;
     let githubAuthState: "missing-cli" | "authenticated" | "unauthenticated" | "error" | undefined;
-    switch (def.connect.kind) {
-      case "key":
-        configured = (await Bridge.secretPresent(def.connect.key)) ?? false;
-        break;
-      case "hooks":
-        // Without an answer from Rust (a plain browser), the Claude Code pill
-        // falls back to what the settings say about its hooks.
-        configured = hooks?.[def.id] ??
-          (def.id === "integration_claude" ? State.settings.hooksInstalled : false);
-        break;
-      case "server":
-        // A local model server counts once the chat is connected to it.
-        configured = State.settings[def.connect.field] !== "";
-        break;
-      case "none":
-        configured = true;
-        break;
-      case "account":
-        if (def.id === "integration_github") {
-          const auth = await Bridge.githubAuthAccounts();
-          configured = auth?.configured ?? false;
-          githubAccounts = auth?.accounts ?? [];
-          githubAuthState = auth?.state;
-        } else {
-          configured = true;
-        }
-        break;
+    if (def.connect.kind === "account" && def.id === "integration_github") {
+      const auth = await Bridge.githubAuthAccounts();
+      configured = auth?.configured ?? false;
+      githubAccounts = auth?.accounts ?? [];
+      githubAuthState = auth?.state;
     }
     const info = State.integrations[def.id] ?? { data: {}, error: null, loaded: false, configured: false };
     State.integrations[def.id] = {
@@ -127,16 +104,7 @@ export async function refreshConfigured() {
   State.notify();
 }
 
-/** Only the hook-driven pills, for when the island opens: a few small file reads. */
-export async function refreshHookPills() {
-  const hooks = await Bridge.agentHooksStatus();
-  if (!hooks) return;
-  for (const [id, present] of Object.entries(hooks)) {
-    const info = State.integrations[id] ?? { data: {}, error: null, loaded: false, configured: false };
-    State.integrations[id] = { ...info, configured: present };
-  }
-  State.notify();
-}
+export function refreshHookPills() {}
 
 function handle(island: Island, update: IntegrationUpdate) {
   if (State.paused) return;

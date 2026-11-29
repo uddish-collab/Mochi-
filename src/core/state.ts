@@ -6,10 +6,11 @@ import {
   DEFAULT_MAIN_PILL, HOST_OS, availablePills, orderPills, pillDefinition, sanitizeDeclared,
   toggleDeclared, type HostOs, type PillDefinition,
 } from "./pills";
-import type { CodexPlanUsage, PlanUsage } from "./plan";
-import type { ProviderId } from "./providers";
-import type { FileDiff } from "./diff";
 import type { Bindings } from "./shortcuts";
+
+type PlanUsage = unknown;
+type CodexPlanUsage = unknown;
+type FileDiff = { id: number; timestamp: number };
 import { DEFAULT_OUTFIT, type Outfit } from "../mochi/wardrobe";
 import { pillColor } from "./pill-colors";
 
@@ -129,8 +130,8 @@ export interface Settings {
   planRelayInstalled: boolean;
   /** Show the Codex plan pill in the island's header. */
   showCodexPlanInNotch: boolean;
-  /** Who the chat talks to (see core/providers.ts); picked in the chat view. */
-  chatProvider: ProviderId;
+  /** Legacy chat provider field retained for settings compatibility. */
+  chatProvider: string;
   /** The model picked for each provider other than Anthropic, by provider id. */
   chatModels: Record<string, string>;
   /** Model server addresses once connected; empty means not connected. */

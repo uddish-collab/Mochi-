@@ -39,7 +39,7 @@ test("English is the key itself, other languages come from either table", () => 
   assert.equal(t("Allow"), "Allow");
   inLanguage("fr", () => {
     assert.equal(t("Allow"), "Autoriser"); // the Mac's catalog
-    assert.equal(t("Open the chat"), "Ouvrir le chat"); // extra.json
+    assert.equal(t("Workspace"), "Espace de travail"); // extra.json
   });
   inLanguage("zh-Hans", () => assert.equal(t("Cancel"), "取消"));
 });
@@ -216,7 +216,7 @@ function usedKeys() {
 
 test("every string the code shows is translated in every language", () => {
   const keys = usedKeys();
-  assert.ok(keys.size > 300, `only ${keys.size} keys found — has the scan broken?`);
+  assert.ok(keys.size > 100, `only ${keys.size} keys found — has the scan broken?`);
   const missing = [...keys].filter(([key]) => !isComplete(key)).map(([key, path]) => `${path}: ${JSON.stringify(key)}`);
   assert.deepEqual(missing, []);
   // And the hand-written table carries nothing the code no longer uses.
@@ -236,7 +236,7 @@ test("lookup() answers from the merged tables", () => {
 // upload canvas or the recap that is exactly a translated string, and is not
 // the argument of t() / tl() / tn() / N_(), is English that would stay English.
 
-const CHECKED = ["src/views", "src/settings", "src/island", "src/upload", "src/recap", "src/mochi/wardrobe.ts", "src/main.ts"];
+const CHECKED = ["src/views", "src/settings", "src/island", "src/mochi/wardrobe.ts", "src/main.ts"];
 /** Literals that are a translated word but are values in the code, not text on screen. */
 const NOT_TEXT = new Set([
   "file", // the kind of a chat context: { kind: "file" }

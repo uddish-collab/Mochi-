@@ -6,7 +6,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import type { GitHubAccount, Settings } from "./state";
-import type { RecapHistory, RecapPrefs } from "../recap/summary";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -16,7 +15,7 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T |
   try {
     return await invoke<T>(cmd, args);
   } catch (err) {
-    console.error(`[coucou] ${cmd} failed`, err);
+    console.error(`[mochi] ${cmd} failed`, err);
     return null;
   }
 }
@@ -66,109 +65,26 @@ export const Bridge = {
   /** Tells the island to read the sounds folder again ("sounds-changed"). */
   reloadSounds: () => call<void>("reload_sounds"),
 
-  /** "Open terminal" → opens the folder in VS Code when `code` is on PATH. */
+  /** Opens the folder in VS Code when `code` is on PATH. */
   openInVSCode: (path: string | null) => call<boolean>("open_in_vscode", { path }),
-
-  /**
-   * "Open terminal": the window the session runs in when Rust found it
-   * (Windows; Linux on X11 and KDE Plasma), else the folder in VS Code.
-   */
-  openSession: (sessionId: string | null, path: string | null) =>
-    call<boolean>("open_session", { sessionId, path }),
-
-  /** The Claude desktop app, for the Claude Desktop pill (Windows only). */
-  openClaudeDesktop: () => call<boolean>("open_claude_desktop"),
-
-  /** The diff card's ↗: an existing file, in VS Code; never launched by its type. */
-  openFileInVSCode: (path: string) => call<boolean>("open_file_in_vscode", { path }),
 
   quit: () => call<void>("quit_app"),
 
   openSettingsWindow: () => call<void>("open_settings_window"),
-    
 
   /** Writes to %LOCALAPPDATA%\Coucou\coucou.log, next to the Rust lines. */
   log: (message: string) => call<void>("log_line", { message }),
 
-  // ── Claude Code hooks ─────────────────────────────────────────────────────
-  hooksStatus: () => call<HookStatus>("hooks_status"),
-  /** Pill ID → whether that agent's hooks reach Coucou (read-only, Mac #183). */
-  agentHooksStatus: () => call<Record<string, boolean>>("agent_hooks_status"),
-  /** Diff to show before anything is written. `install: false` previews removal. */
-  hooksPreview: (install: boolean) => callOrThrow<HookPreview>("hooks_preview", { install }),
-  /**
-   * Writes ~/.claude/settings.json — only ever after an explicit click, and only
-   * when the file still matches the preview the user looked at.
-   */
-  hooksApply: (install: boolean, fingerprint: string) =>
-    callOrThrow<string>("hooks_apply", { install, fingerprint }),
-
-  // ── Other agents (Gemini CLI, Codex, Cursor…) ─────────────────────────────
-  agentHooksList: () => call<AgentHookStatus[]>("agent_hooks_list"),
-  /** Diff to show before anything is written. `install: false` previews removal. */
-  agentHooksPreview: (agent: string, install: boolean) =>
-    callOrThrow<AgentHookPlan>("agent_hooks_preview", { agent, install }),
-  /**
-   * Writes the agent's config — only ever after an explicit click, and only when
-   * it still matches the preview the user looked at. Returns the backups taken.
-   */
-  agentHooksApply: (agent: string, install: boolean, fingerprint: string) =>
-    callOrThrow<string>("agent_hooks_apply", { agent, install, fingerprint }),
-  // ── Plan usage: the status line relay, installed apart from the hooks ──────
-  /** Diff of the status line change. `install: false` previews taking the relay out. */
-  statusLinePreview: (install: boolean) => callOrThrow<HookPreview>("status_line_preview", { install }),
-  /** Same rules as hooksApply: an explicit click, and only for the diff that was shown. */
-  statusLineApply: (install: boolean, fingerprint: string) =>
-    callOrThrow<string>("status_line_apply", { install, fingerprint }),
-  /**
-   * Asks the Codex CLI (`codex app-server`) for its plan limits, as Codex's
-   * /status does. The raw `account/rateLimits/read` result, or null when Codex
-   * is missing, not signed in or slow (15 s).
-   */
-  codexPlanUsage: () => call<unknown>("codex_plan_usage"),
-
-  approvalDecision: (requestId: string, decision: "allow" | "deny") =>
-    call<void>("approval_decision", { requestId, decision }),
-  /** "The card is up" — until this lands the relay only waits a moment. */
-  approvalAck: (requestId: string) => call<void>("approval_ack", { requestId }),
-  /** Answers a question Claude Code asked: question text → chosen label. */
-  approvalAnswer: (requestId: string, answers: Record<string, string | string[]>) =>
-    call<void>("approval_answer", { requestId, answers }),
-
-  /** "Nobody can act on this" — Claude Code asks in the terminal right away. */
-  approvalDecline: (requestId: string) => call<void>("approval_decline", { requestId }),
-
-  // ── Chat, files, secrets ──────────────────────────────────────────────────
-  /** One account-backed chat turn. */
-  chatSend: (query: string, context: ChatContext | null) =>
-    callOrThrow<{ text: string }>("chat_send", { query, context }),
-  /** Opens the account provider's official interactive CLI. */
+  // ── GitHub & integrations ─────────────────────────────────────────────────
+  /** Opens GitHub CLI's interactive auth flow. */
   accountAuth: (provider: string, account?: string) =>
     callOrThrow<void>("account_auth", { provider, account: account ?? null }),
   /** Account names only; GitHub auth tokens stay in Rust and gh's credential store. */
   githubAuthAccounts: () => call<{ cliInstalled: boolean; configured: boolean; state: "missing-cli" | "authenticated" | "unauthenticated" | "error"; accounts: GitHubAccount[] }>("github_auth_accounts"),
-  chatReset: () => call<void>("chat_reset"),
-  /** Settings → Local models → Connect: does the server answer, and with which models? */
-  /** The custom server's key, bound to the address it is entered for. */
-  localSetKey: (url: string, key: string) => call<void>("local_set_key", { url, key }),
-
-  localConnect: (provider: "ollama" | "lmstudio" | "custom", url: string) =>
-    callOrThrow<LocalServer>("local_connect", { provider, url }),
-  /** Copies a dropped file into the inbox. */
-  ingestFile: (path: string) => callOrThrow<DroppedFile>("ingest_file", { path }),
-  /** Only ever tells you whether a key exists — never its value. */
-  secretPresent: (key: string) => call<boolean>("secret_present", { key }),
-  secretSet: (key: string, value: string) => callOrThrow<void>("secret_set", { key, value }),
-  secretClear: (key: string) => callOrThrow<void>("secret_clear", { key }),
-
-  // ── Integrations ──────────────────────────────────────────────────────────
-  refreshIntegration: (id: string) => call<void>("refresh_integration", { id }),
   /** The GitHub card is on screen: refetch that part if it is stale. */
   githubRefresh: (section: "pulse" | "activity") => call<void>("github_refresh", { section }),
   /** Explicitly refresh every GitHub dashboard section. */
   githubRefreshNow: () => call<void>("github_refresh_now"),
-  /** Opens the configured n8n instance in the browser. */
-  openN8n: () => call<void>("open_n8n"),
 
   /** Tray → Pause. Stops the integration pollers, not just the island. */
   setPaused: (paused: boolean) => call<void>("set_paused", { paused }),
@@ -178,20 +94,6 @@ export const Bridge = {
   shortcutsStatus: () => call<ShortcutsReport>("shortcuts_status"),
   /** Lets go of every global shortcut while Settings records a new one. */
   shortcutsSuspend: (suspended: boolean) => call<void>("shortcuts_suspend", { suspended }),
-
-  // ── Weekly recap ──────────────────────────────────────────────────────────
-  /** Turns and decisions from `since` (Unix seconds) on, plus the recap prefs. */
-  recapHistory: (since: number) => call<RecapHistory>("recap_history", { since: Math.floor(since) }),
-  recapPrefs: () => call<RecapPrefs>("recap_prefs"),
-  recapSetEnabled: (enabled: boolean) => call<void>("recap_set_enabled", { enabled }),
-  recapSetHideProjects: (hide: boolean) => call<void>("recap_set_hide_projects", { hide }),
-  /** `week` is the Monday (YYYY-MM-DD) the recap opened on its own for. */
-  recapMarkShown: (week: string) => call<void>("recap_mark_shown", { week }),
-  recapClear: () => call<void>("recap_clear"),
-  /** Writes the PNG (a data URL) into Pictures or Downloads; returns its path. */
-  recapSavePng: (data: string, week: string) => callOrThrow<string>("recap_save_png", { data, week }),
-  /** Opens the folder of the image saved last. */
-  recapRevealSaved: () => call<void>("recap_reveal_saved"),
 
   // ── Mochi on the desktop (src-tauri/src/desktop.rs) ───────────────────────
   desktopInfo: () => call<DesktopInfo>("desktop_mochi_info"),
@@ -247,7 +149,7 @@ export async function emitToWindow(label: string, event: string, payload?: unkno
   try {
     await emitTo(label, event, payload);
   } catch (err) {
-    console.error(`[coucou] emit ${event} failed`, err);
+    console.error(`[mochi] emit ${event} failed`, err);
   }
 }
 

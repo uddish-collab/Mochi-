@@ -13,8 +13,6 @@ import { cyclePill, islandKeyAction, navigate, pillByNumber, type IslandKeyActio
 import { Sound } from "../core/sound";
 import { State } from "../core/state";
 
-const CLAUDE_DESKTOP_ID = "agent_claude-desktop";
-
 /** What the shortcuts need from the island. */
 export interface ShortcutHost {
   alert(view: IslandViewName): void;
@@ -30,12 +28,12 @@ export interface ShortcutHost {
   canLeaveIsland(): boolean;
   /** Mochi out to the desktop, or home (DesktopMochiController.flyOutOrHome). */
   flyOutOrHome(): void;
-  /** Hands Ctrl+O / Ctrl+E to the view on screen (the Mac posts notifications). */
+  /** Hands Ctrl+O to the view on screen. */
   viewCommand(command: ViewCommand): void;
 }
 
-/** What the open view is asked to do: open the highlighted item, toggle the diff. */
-export type ViewCommand = "openSelection" | "toggleDiff";
+/** What the open view is asked to do: open the highlighted item. */
+export type ViewCommand = "openSelection";
 
 function focusPill(host: ShortcutHost, id: string | null, open: boolean) {
   if (!id) return;
@@ -54,50 +52,10 @@ export function runGlobalShortcut(host: ShortcutHost, action: string, resume: ()
         host.collapse();
       } else {
         resume();
-        // A waiting card is what the island opens on (State.defaultView).
         host.alert(State.defaultView());
         host.takeKeyboard();
       }
       break;
-
-    case "openChat":
-      resume();
-      host.alert("prompt");
-      break;
-
-    case "goToAlert": {
-      const asking = State.tasks.find((t) => t.state === "question");
-      const pending = State.pendingApproval;
-      if (pending) {
-        // The one card every agent's request uses: its own pill to the front,
-        // its card (permission or question) up. Nothing is answered from here.
-        resume();
-        State.setFocus(pending.pillId);
-        host.alert(pending.questions ? "question" : "approval");
-        host.takeKeyboard();
-      } else if (asking) {
-        resume();
-        State.setFocus(asking.id);
-        host.alert("question");
-        host.takeKeyboard();
-      } else {
-        // Nothing is waiting: Mochi says so.
-        host.emote("annoyed");
-        Sound.play("error");
-      }
-      break;
-    }
-
-    // The Mac brings the terminal app forward; here it is the existing "Open
-    // terminal": the session's own window when it was found, else its folder
-    // in VS Code; the Claude app for a Claude Desktop session.
-    case "jumpToTerminal": {
-      const task = State.focusTask;
-      if (task?.id === CLAUDE_DESKTOP_ID) void Bridge.openClaudeDesktop();
-      else void Bridge.openSession(task?.sessionId ?? null, task?.sessionCwd ?? null);
-      if (State.mode === "expanded") host.collapse();
-      break;
-    }
 
     case "nextPill":
     case "prevPill":
@@ -159,25 +117,10 @@ export function runIslandKey(host: ShortcutHost, action: IslandKeyAction) {
       if (State.cardSelection == null) return;
       host.viewCommand("openSelection");
       break;
-    case "diff":
-      host.viewCommand("toggleDiff");
-      break;
-    case "newChat":
-      // Not while an answer is on its way: it would land in the new chat.
-      if (State.stateOverride === "thinking") return;
-      State.chatHistory = [];
-      State.droppedFile = null;
-      State.promptContext = null;
-      void Bridge.chatReset();
-      Sound.play("blip");
-      host.setView("prompt");
-      break;
     case "settings":
       void Bridge.openSettingsWindow();
       break;
     case "pin":
-      // A permission card keeps the island pinned until it is answered.
-      if (State.pendingApproval) return;
       host.setPinned(!State.isPinned);
       break;
   }

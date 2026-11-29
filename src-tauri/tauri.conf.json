@@ -48,11 +48,8 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
-    "resources": { "../target/release/coucou-hook.exe": "coucou-hook.exe" },
-    "copyright": "© Louis Raille",
-    "category": "DeveloperTool",
     "shortDescription": "Mochi lives at the top of your screen",
-    "longDescription": "Coucou puts Mochi at the top of your screen: it shows your Claude Code sessions and a few integrations, and lets you approve, answer, chat and drop files without leaving what you are doing.",
+    "longDescription": "Mochi lives at the top of your screen: it tracks your GitHub activity, opens VS Code, and keeps a floating companion and to-do list close while you work.",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

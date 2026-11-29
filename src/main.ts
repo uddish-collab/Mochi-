@@ -5,16 +5,11 @@ import { Bridge, IS_TAURI, onEvent } from "./core/bridge";
 import { Sound } from "./core/sound";
 import { State, type Settings } from "./core/state";
 import { Island } from "./island/island";
-import { registerHookHandlers } from "./island/hooks";
 import { registerIntegrationHandlers, refreshConfigured } from "./island/integrations";
 import { registerShortcutHandlers } from "./island/shortcuts";
-import { Recap } from "./recap/recap";
 import { onLanguageChange, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
-import { VoiceAssistant } from "./core/voice";
 
-new VoiceAssistant().start();
-
-/** Shows the language Settings asks for ("" = the system's, when Coucou has it). */
+/** Shows the language Settings asks for ("" = the system's, when Mochi has it). */
 function applyLanguage() {
   setLanguage(resolveLanguage(State.settings.language, systemLanguages()));
 }
@@ -31,23 +26,16 @@ async function main() {
   if (boot) {
     State.settings = { ...State.settings, ...boot.settings };
   }
-  // Move the shipped Claude default to the user's requested VS Code Mochi once.
-  // The marker lets them choose a different main pill later without being reset.
+  // Move older default main pills to VS Code once.
   if (boot && (boot.settings.accountHubVersion ?? 0) < 1) {
     if (boot.settings.mainPill === "integration_claude") {
       State.settings.mainPill = "integration_vscode";
     }
     State.settings.accountHubVersion = 1;
   }
-  // Discard retired API-backed chat selections; account CLIs are the only chat
-  // choices exposed by this build.
-  const accountChats = new Set(["gemini_account", "claude_account", "chatgpt_account", "codex_account"]);
-  if (!accountChats.has(State.settings.chatProvider)) {
-    State.settings = { ...State.settings, chatProvider: "gemini_account" };
-  }
   // A language change redraws the island in place: the texts given as tl(…)
   // relabel themselves (views/dom.ts) and the views redraw the rest on this
-  // sync. Nothing is rebuilt, so tasks, steps and the chat stay as they are.
+  // sync. Nothing is rebuilt.
   onLanguageChange(() => State.notify());
   applyLanguage();
   // Rust shows the tray and its errors in the same language as the webview.
@@ -57,10 +45,8 @@ async function main() {
   if (boot && (
     boot.settings.mainPill !== State.settings.mainPill ||
     boot.settings.accountHubVersion !== State.settings.accountHubVersion ||
-    JSON.stringify(boot.settings.activeIntegrations) !== JSON.stringify(State.settings.activeIntegrations) ||
-    boot.settings.chatProvider !== State.settings.chatProvider
+    JSON.stringify(boot.settings.activeIntegrations) !== JSON.stringify(State.settings.activeIntegrations)
   )) {
-    // Persist the account-hub migration before Rust starts the integration pollers.
     void Bridge.saveSettings(State.settings);
   }
   if (boot && !boot.cursorPoll) island.followPageCursor();
@@ -85,10 +71,6 @@ async function main() {
       case "open":
         setPaused(false);
         island.alert(State.defaultView());
-        break;
-      case "recap":
-        setPaused(false);
-        void Recap.open(island);
         break;
       case "wardrobe":
         setPaused(false);
@@ -121,15 +103,8 @@ async function main() {
     void refreshConfigured();
   });
 
-  registerHookHandlers(island);
   registerIntegrationHandlers(island);
   registerShortcutHandlers(island, () => setPaused(false));
-
-  // Monday recap: app start (greeting over), an agent starting work, waking up.
-  const checkRecap = () => void Recap.check(island);
-  island.onGreetingDone = checkRecap;
-  island.onWake = checkRecap;
-  await onEvent<null>("recap-check", checkRecap);
 
   // The greeting plays its sound the moment launch() starts. Let the sounds
   // finish decoding first (they load alongside everything above, so this usually

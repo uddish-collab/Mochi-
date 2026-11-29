@@ -15,7 +15,7 @@ import { registerShortcutHandlers, runGlobalShortcut, runIslandKey } from "../sr
 import { DEFAULT_SETTINGS, State } from "../src/core/state.ts";
 
 const MAC_IDS = [
-  "toggleIsland", "openChat", "goToAlert", "jumpToTerminal", "attachFrontWindow",
+  "toggleIsland",
   "nextPill", "prevPill", "muteToggle", "desktopToggle", "wardrobeToggle",
 ];
 
@@ -73,14 +73,13 @@ test("the descriptions the Wayland portal shows are the labels Settings shows", 
 });
 
 // testEnabledByDefault
-test("only the island toggle is off by default; the one not ported yet is reserved", () => {
+test("only the island toggle is off by default", () => {
   for (const d of SHORTCUTS) {
     assert.equal(d.enabledByDefault, d.id !== "toggleIsland", d.id);
-    assert.equal(d.ported, d.id !== "attachFrontWindow", d.id);
+    assert.equal(d.ported, true, d.id);
   }
   assert.deepEqual(activeKeys({}).map(([id]) => id), [
-    "openChat", "goToAlert", "jumpToTerminal", "nextPill", "prevPill", "muteToggle", "desktopToggle",
-    "wardrobeToggle",
+    "nextPill", "prevPill", "muteToggle", "desktopToggle", "wardrobeToggle",
   ]);
   // The Mac's ⌃⌥D, on the same letter.
   assert.equal(SHORTCUTS.find((d) => d.id === "desktopToggle").defaultKeys, "Ctrl+Alt+D");
@@ -140,18 +139,18 @@ test("duplicates flag both actions, and only the same modifiers and key", () => 
 
 test("a stored binding wins, the rest keep their default, and off ones hold no keys", () => {
   const stored = {
-    openChat: { keys: "Ctrl+Alt+K", enabled: true },
-    goToAlert: { keys: "Ctrl+Alt+A", enabled: false },
+    nextPill: { keys: "Ctrl+Alt+K", enabled: true },
+    prevPill: { keys: "Ctrl+Alt+A", enabled: false },
     toggleIsland: { keys: "Ctrl+Alt+N", enabled: true },
   };
-  const chat = SHORTCUTS.find((d) => d.id === "openChat");
-  assert.deepEqual(effective(chat, stored), { keys: "Ctrl+Alt+K", enabled: true });
-  assert.deepEqual(effective(chat, undefined), { keys: "Ctrl+Alt+Space", enabled: true });
+  const next = SHORTCUTS.find((d) => d.id === "nextPill");
+  assert.deepEqual(effective(next, stored), { keys: "Ctrl+Alt+K", enabled: true });
+  assert.deepEqual(effective(next, undefined), { keys: "Ctrl+Alt+Right", enabled: true });
   const ids = activeKeys(stored).map(([id]) => id);
   assert.ok(ids.includes("toggleIsland"));
-  assert.ok(!ids.includes("goToAlert"));
+  assert.ok(!ids.includes("prevPill"));
   // Same JSON shape as Rust's Bindings.
-  assert.deepEqual(JSON.parse(JSON.stringify(stored)).openChat, { keys: "Ctrl+Alt+K", enabled: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(stored)).nextPill, { keys: "Ctrl+Alt+K", enabled: true });
   assert.deepEqual(DEFAULT_SETTINGS.shortcuts, {});
 });
 
@@ -237,38 +236,27 @@ test("Ctrl stands in for ⌘ inside the island", () => {
   assert.equal(islandKeyAction(ctrl("0", "Digit0"), ctx), null);
   assert.deepEqual(islandKeyAction(ctrl("p", "KeyP"), ctx), { kind: "pin" });
   assert.deepEqual(islandKeyAction(ctrl(",", "Comma"), ctx), { kind: "settings" });
-  // Ctrl+K only means something in the chat.
-  assert.equal(islandKeyAction(ctrl("k", "KeyK"), ctx), null);
-  assert.deepEqual(islandKeyAction(ctrl("k", "KeyK"), { view: "prompt", inTextField: true }), { kind: "newChat" });
   // In a text field Ctrl+← → move by word.
-  assert.equal(islandKeyAction(ctrl("ArrowRight"), { view: "prompt", inTextField: true }), null);
+  assert.equal(islandKeyAction(ctrl("ArrowRight"), { view: "overview", inTextField: true }), null);
   // Anything with another modifier, or no Ctrl, is left alone.
   assert.equal(islandKeyAction(press({ key: "ArrowRight", ctrlKey: true, altKey: true }), ctx), null);
   assert.equal(islandKeyAction(press({ key: "p", code: "KeyP" }), ctx), null);
   assert.ok(ISLAND_SHORTCUTS.length >= 6);
 });
 
-test("Ctrl+↓ ↑ walk a card's list, Ctrl+O opens, Ctrl+E is the overview's diff", () => {
+test("Ctrl+↓ ↑ walk a card's list, Ctrl+O opens the selected item", () => {
   const ctx = { view: "overview", inTextField: false };
   const ctrl = (key, code = "") => press({ key, code, ctrlKey: true });
   assert.deepEqual(islandKeyAction(ctrl("ArrowDown", "ArrowDown"), ctx), { kind: "list", delta: 1 });
   assert.deepEqual(islandKeyAction(ctrl("ArrowUp", "ArrowUp"), ctx), { kind: "list", delta: -1 });
   assert.deepEqual(islandKeyAction(ctrl("o", "KeyO"), ctx), { kind: "openSelection" });
-  assert.deepEqual(islandKeyAction(ctrl("e", "KeyE"), ctx), { kind: "diff" });
-  // The key labelled E on any layout, and Ctrl+Shift+E is something else.
-  assert.deepEqual(islandKeyAction(ctrl("E", "KeyE"), ctx), { kind: "diff" });
-  assert.equal(islandKeyAction(press({ key: "E", code: "KeyE", ctrlKey: true, shiftKey: true }), ctx), null);
-  // ⌘E only means something in the overview, where the diff opens.
-  assert.equal(islandKeyAction(ctrl("e", "KeyE"), { view: "prompt", inTextField: true }), null);
-  // In the chat field Ctrl+↑ ↓ keep moving by paragraph.
-  assert.equal(islandKeyAction(ctrl("ArrowDown", "ArrowDown"), { view: "prompt", inTextField: true }), null);
-  // Settings lists them in the Mac's order (ShortcutLogic.islandShortcuts).
-  assert.deepEqual(ISLAND_SHORTCUTS.map((s) => s.keys).slice(0, 5), [
-    "Ctrl+→ / Ctrl+←", "Ctrl+1 – Ctrl+9", "Ctrl+↓ / Ctrl+↑", "Ctrl+O", "Ctrl+E",
+  // In a text field Ctrl+↑ ↓ keep moving by paragraph.
+  assert.equal(islandKeyAction(ctrl("ArrowDown", "ArrowDown"), { view: "overview", inTextField: true }), null);
+  assert.deepEqual(ISLAND_SHORTCUTS.map((s) => s.keys).slice(0, 4), [
+    "Ctrl+→ / Ctrl+←", "Ctrl+1 – Ctrl+9", "Ctrl+↓ / Ctrl+↑", "Ctrl+O",
   ]);
   assert.equal(SHORTCUT_TEXT.island.navItems, "Navigate list items");
   assert.equal(SHORTCUT_TEXT.island.open, "Open selected item");
-  assert.equal(SHORTCUT_TEXT.island.diff, "Open / close current diff");
 });
 
 // ── What the island does ──────────────────────────────────────────────────────
@@ -317,11 +305,6 @@ test("the wardrobe shortcut's own event opens the wardrobe", () => {
   assert.deepEqual(did, ["resume", "wardrobe"]);
 });
 
-test("a global shortcut arrives as an event and opens the chat", () => {
-  emit("shortcut", "openChat");
-  assert.deepEqual(did, ["resume", "alert:prompt"]);
-});
-
 test("island keys are read before the chat field sees them, and only while open", () => {
   const keydown = listeners.find((l) => l.type === "keydown");
   assert.equal(keydown.capture, true);
@@ -358,72 +341,6 @@ test("the island toggle opens with the keyboard, and closes an open island", () 
   State.mode = "expanded";
   runGlobalShortcut(host, "toggleIsland", resume);
   assert.deepEqual(did, ["collapse"]);
-});
-
-test("go to alert: the permission first, then a question, else Mochi is annoyed", () => {
-  runGlobalShortcut(host, "goToAlert", resume);
-  assert.deepEqual(did, ["emote:annoyed"]);
-
-  did = [];
-  // agent_gemini removed
-  State.updateTask("integration_vscode", "question");
-  runGlobalShortcut(host, "goToAlert", resume);
-  assert.deepEqual(did, ["resume", "alert:question", "keyboard"]);
-  assert.equal(State.focusId, "integration_vscode");
-
-  did = [];
-  State.pendingApproval = { requestId: "r1", sessionId: "s", pillId: "integration_vscode", tool: "Bash", command: "ls" };
-  runGlobalShortcut(host, "goToAlert", resume);
-  assert.deepEqual(did, ["resume", "alert:approval", "keyboard"]);
-  assert.equal(State.focusId, "integration_vscode");
-  // Nothing is ever decided from a shortcut.
-  assert.deepEqual(sent("approval_decision"), []);
-});
-
-test("go to alert brings up the unified card: any agent's pill, a question as a question", () => {
-  // agent_codex removed
-  State.pendingApproval = { requestId: "r1", sessionId: "s", pillId: "integration_vscode", tool: "Bash", command: "ls" };
-  runGlobalShortcut(host, "goToAlert", resume);
-  assert.deepEqual(did, ["resume", "alert:approval", "keyboard"]);
-  assert.equal(State.focusId, "integration_vscode");
-
-  did = [];
-  State.pendingApproval = {
-    requestId: "r2", sessionId: "s", pillId: "integration_vscode", tool: "AskUserQuestion", command: "",
-    questions: [{ question: "Which?", options: [], multiSelect: false }],
-  };
-  runGlobalShortcut(host, "goToAlert", resume);
-  assert.deepEqual(did, ["resume", "alert:question", "keyboard"]);
-  assert.equal(State.focusId, "integration_vscode");
-  assert.deepEqual(sent("approval_decision"), []);
-  assert.deepEqual(sent("approval_answer"), []);
-});
-
-test("the island toggle opens on a waiting card, and folds it rather than dropping it", () => {
-  State.pendingApproval = { requestId: "r1", sessionId: "s", pillId: "integration_vscode", tool: "Bash", command: "ls" };
-  runGlobalShortcut(host, "toggleIsland", resume);
-  assert.deepEqual(did, ["resume", "alert:approval", "keyboard"]);
-  did = [];
-  State.mode = "expanded";
-  // The island's collapse() folds a waiting card (Island.foldApproval).
-  runGlobalShortcut(host, "toggleIsland", resume);
-  assert.deepEqual(did, ["collapse"]);
-  assert.equal(State.pendingApproval.requestId, "r1");
-});
-
-test("the terminal shortcut is the existing Open terminal (the session's window), and folds the island", () => {
-  State.tasks[0].sessionCwd = "C:\\work\\proj";
-  State.mode = "expanded";
-  runGlobalShortcut(host, "jumpToTerminal", resume);
-  assert.deepEqual(sent("open_session"), [{ sessionId: null, path: "C:\\work\\proj" }]);
-  assert.deepEqual(did, ["collapse"]);
-
-  // A Claude Desktop session lives in the Claude app.
-  did = [];
-  State.upsertExternalAgent("agent_claude-desktop", "Claude Desktop", "#D97757");
-  State.setFocus("agent_claude-desktop");
-  runGlobalShortcut(host, "jumpToTerminal", resume);
-  // Claude desktop removed from visible island pills
 });
 
 test("next and previous pill wrap around and open the overview", () => {
@@ -477,7 +394,7 @@ test("actions that aren't the island's do nothing here", () => {
   assert.deepEqual(calls, []);
 });
 
-test("island keys: pills by number, new chat, settings, pin", () => {
+test("island keys: pills by number, settings, pin", () => {
   const ids = State.tasks.map((t) => t.id);
   runIslandKey(host, { kind: "pill", number: 2 });
   assert.equal(State.focusId, ids[1]);
@@ -486,25 +403,14 @@ test("island keys: pills by number, new chat, settings, pin", () => {
   runIslandKey(host, { kind: "cycle", delta: 1 });
   assert.equal(State.focusId, ids[2 % ids.length]);
 
-  State.chatHistory = [{ id: 1, role: "user", content: "hi" }];
-  State.stateOverride = "thinking";
-  runIslandKey(host, { kind: "newChat" });
-  assert.equal(State.chatHistory.length, 1, "not while an answer is on its way");
-  State.stateOverride = null;
-  runIslandKey(host, { kind: "newChat" });
-  assert.deepEqual(State.chatHistory, []);
-  assert.equal(sent("chat_reset").length, 1);
-
   runIslandKey(host, { kind: "settings" });
   assert.equal(sent("open_settings_window").length, 1);
 
   runIslandKey(host, { kind: "pin" });
-  State.pendingApproval = { requestId: "r1", sessionId: "s", pillId: "integration_vscode", tool: "Bash", command: "ls" };
-  runIslandKey(host, { kind: "pin" });
-  assert.deepEqual(did, ["setView:overview", "setView:overview", "setView:prompt", "pin:true"]);
+  assert.deepEqual(did, ["setView:overview", "setView:overview", "pin:true"]);
 });
 
-test("island keys: the highlight walks the list on screen, Ctrl+O opens it, Ctrl+E the diff", () => {
+test("island keys: the highlight walks the list on screen, Ctrl+O opens it", () => {
   // No list on screen: nothing to walk, nothing to open.
   runIslandKey(host, { kind: "list", delta: 1 });
   assert.equal(State.cardSelection, null);
@@ -528,7 +434,7 @@ test("island keys: the highlight walks the list on screen, Ctrl+O opens it, Ctrl
   assert.equal(State.cardSelection, 2);
 
   // Another view is on screen: the overview's list isn't walked.
-  State.view = "prompt";
+  State.view = "wardrobe";
   runIslandKey(host, { kind: "list", delta: -1 });
   assert.equal(State.cardSelection, 2);
   State.view = "overview";
@@ -536,8 +442,4 @@ test("island keys: the highlight walks the list on screen, Ctrl+O opens it, Ctrl
   // Another pill drops the highlight, as cyclePill / switchToPill do.
   runIslandKey(host, { kind: "pill", number: 1 });
   assert.equal(State.cardSelection, null);
-
-  did = [];
-  runIslandKey(host, { kind: "diff" });
-  assert.deepEqual(did, ["view:toggleDiff"]);
 });

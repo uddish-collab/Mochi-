@@ -95,7 +95,7 @@ pub struct DesktopSpot {
 }
 
 fn default_model() -> String {
-    crate::claude::DEFAULT_MODEL.to_string()
+    "claude-opus-5".to_string()
 }
 
 fn legacy_account_hub_version() -> u8 { 0 }
@@ -122,7 +122,7 @@ impl Default for Settings {
             show_plan_in_notch: false,
             plan_relay_installed: false,
             show_codex_plan_in_notch: false,
-            chat_provider: crate::chat::GEMINI_ACCOUNT.into(),
+            chat_provider: String::new(),
             chat_models: BTreeMap::new(),
             ollama_url: String::new(),
             lmstudio_url: String::new(),
@@ -138,10 +138,6 @@ impl Default for Settings {
 }
 
 pub use crate::platform::{config_dir, local_dir};
-
-pub fn hook_exe_path() -> PathBuf {
-    local_dir().join("bin").join(crate::platform::HOOK_EXE)
-}
 
 fn settings_path() -> PathBuf {
     config_dir().join("settings.json")
@@ -499,7 +495,7 @@ mod tests {
     fn a_file_from_before_the_model_setting_keeps_everything_else() {
         let loaded = shown(&parse(&custom_with("model", None)).unwrap());
         let mut expected = custom();
-        expected["model"] = json!(crate::claude::DEFAULT_MODEL);
+        expected["model"] = json!("claude-opus-5");
         assert_eq!(loaded, expected);
     }
 

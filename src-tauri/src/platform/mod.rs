@@ -3,8 +3,6 @@
 // The rest of the app calls `platform::…` and never touches Win32 or a Linux
 // API directly. Each OS file exposes the same functions; the compiler picks one.
 
-use std::path::PathBuf;
-
 #[cfg(windows)]
 mod windows;
 #[cfg(windows)]
@@ -19,13 +17,6 @@ pub struct LocalTime {
     pub hour: u32,
     pub minute: u32,
     pub second: u32,
-}
-
-/// The user's home directory, where `.claude/settings.json` lives.
-pub fn home_dir() -> PathBuf {
-    std::env::var_os(HOME_VAR)
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 /// How the desktop Mochi's window can be placed and clicked on this system.

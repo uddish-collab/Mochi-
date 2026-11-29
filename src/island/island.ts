@@ -17,16 +17,12 @@ import { BotEngine, hexToRGB } from "../mochi/engine";
 import { Greeting } from "../mochi/greeting";
 import { createMiniBot, pruneMiniBots, syncMiniBotStates, tickMiniBots } from "../mochi/minibots";
 import { SeasonCache, parseOutfit } from "../mochi/wardrobe";
-import { UploadCanvas } from "../upload/canvas";
-import { USC, UploadSeq } from "../upload/sequence";
-import { closePlanCard, openPlanColor, planCardOpen } from "../views/usage";
 import { buildHeader, buildViews, type ViewActions, type ViewHost } from "../views/views";
 import { h, clear, dot, svg } from "../views/dom";
 import { ICONS } from "../views/icons";
 import { tl } from "../i18n/i18n";
 import { pillDefinition } from "../core/pills";
 import { IslandStateMachine } from "./fsm";
-import { refreshHookPills } from "./integrations";
 import { DesktopLink } from "./desktop";
 import type { ViewCommand } from "./shortcuts";
 import { DRAG_THRESHOLD } from "../mochi/desktop-logic";
@@ -34,14 +30,11 @@ import { DRAG_THRESHOLD } from "../mochi/desktop-logic";
 type TodoTask = { text: string; done: boolean };
 
 const BOT_OVERHANG = 40;
-const CLAUDE_DESKTOP_ID = "agent_claude-desktop";
 const BOT_SIDE = 24;
 const HIT_MARGIN = 14;
 const TODO_GAP = 12;
 const TODO_STORAGE_KEY = "mochi.todo-tasks.v1";
 
-const UPLOAD_VIEWS: ReadonlySet<IslandViewName> = new Set(["upload", "uploading", "choose"]);
-const PRE_PROGRESS = USC.T_PROG_START - USC.T_DROP;
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
 
 export class Island {
@@ -72,7 +65,6 @@ export class Island {
 
   private header!: ViewHost;
   private views!: Map<IslandViewName, ViewHost>;
-  private uploadCanvas!: UploadCanvas;
 
   private width = new Tracked(NOTCH_W);
   private height = new Tracked(0);
@@ -115,8 +107,6 @@ export class Island {
   private islandPress: { x: number; y: number; ox: number; oy: number } | null = null;
   private islandDragging = false;
   private silentReveal = false;
-  private uploadTens = 0;
-  private uploadDone = false;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -487,7 +477,7 @@ export class Island {
     const pillsTitle = h("div", {
       style:
         "font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:rgba(255,255,255,0.45);margin-top:10px;margin-bottom:6px;",
-      text: "Active Pills",
+      text: tl("Active pills"),
     });
 
     const vscodeDef = pillDefinition("integration_vscode");
@@ -509,11 +499,12 @@ export class Island {
           style:
             "font-size:10px;color:rgba(255,255,255,0.45);background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:4px;",
         },
-        "Workspace",
+        tl("Workspace"),
       ),
     );
 
-        const githubDef = pillDefinition("integration_github");
+    const githubDef = pillDefinition("integration_github");
+    const githubConnected = State.integrations.integration_github?.configured ?? false;
     const githubRow = h(
       "div",
       {
@@ -532,7 +523,7 @@ export class Island {
           style:
             "font-size:10px;color:rgba(255,255,255,0.45);background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:4px;",
         },
-        tl("Connected"),
+        githubConnected ? tl("Connected") : tl("Not connected"),
       ),
     );
 
@@ -721,106 +712,42 @@ export class Island {
     }
   }
 
-  // ── Approvals ───────────────────────────────────────────────────────────────
-
-  private closeApproval() {
-    State.endApproval();
-    this.fsm.pinned = false;
-    this.setView(State.defaultView());
-  }
-
-  foldApproval() {
-    if (!State.pendingApproval || State.mode !== "expanded") return;
-    State.isPinned = true;
-    this.fsm.pinned = true;
-    this.fsm.forcePetit();
-  }
-
   // ── DOM ─────────────────────────────────────────────────────────────────────
 
   private build() {
     const actions: ViewActions = {
       setView: (v) => this.setView(v),
-      cancelDrop: () => this.discardDrop(),
+      cancelDrop: () => {},
       collapse: () => this.collapse(),
-      foldApproval: () => this.foldApproval(),
+      foldApproval: () => {},
       setFocus: (id) => {
         State.setFocus(id);
         Sound.play("blip");
-                   
-        const accountChats: Record<string, string> = {
-          
-          integration_claude: "claude_account",
-          
-        };
-        const chatProvider = accountChats[id];
-        if (chatProvider) {
-          State.settings = { ...State.settings, chatProvider: chatProvider as typeof State.settings.chatProvider };
-          void Bridge.saveSettings(State.settings);
-          this.setView("prompt");
-          return;
-        }
         if (id === "integration_vscode") {
           void Bridge.openInVSCode(null);
           return;
         }
         if (id === "integration_github" && !State.integrations.integration_github?.configured) {
           void Bridge.accountAuth("github").catch((err) => {
-            State.noteMessage = String(err).replace(/^Error:\s*/, "");
-            State.view = "note";
-            State.notify();
+            void Bridge.log(`github auth failed: ${String(err)}`);
           });
-          return;
         }
-        const req = State.pendingApproval;
-        if (req?.pillId === id) this.setView(req.questions ? "question" : "approval");
       },
-      openTerminal: () => {
-        const task = State.focusTask;
-        if (task?.id === CLAUDE_DESKTOP_ID) void Bridge.openClaudeDesktop();
-        else void Bridge.openSession(task?.sessionId ?? null, task?.sessionCwd ?? null);
-      },
+      openTerminal: () => {},
       openTarget: () => {
         const task = State.focusTask;
         if (!task) return;
         const urls: Record<string, string> = {
-          integration_resend: "https://resend.com/emails",
-          integration_vercel: "https://vercel.com/dashboard",
           integration_github: "https://github.com/pulls",
-          integration_stripe: "https://dashboard.stripe.com/payments",
-          integration_notion: "https://notion.so",
-          integration_calcom: "https://app.cal.com/bookings",
         };
-        if (task.id === CLAUDE_DESKTOP_ID) void Bridge.openClaudeDesktop();
-        else if (task.id === "integration_claude" || task.sessionId) {
-          void Bridge.openSession(task.sessionId ?? null, task.sessionCwd ?? null);
-        } else if (task.id === "integration_n8n") void Bridge.openN8n();
-        else if (urls[task.id]) void Bridge.openUrl(urls[task.id]);
+        if (urls[task.id]) void Bridge.openUrl(urls[task.id]);
       },
       openUrl: (url) => {
         if (url) void Bridge.openUrl(url);
       },
-      decide: (d) => {
-        const req = State.pendingApproval;
-        if (!req) return;
-        Sound.play(d === "deny" ? "blip" : "approve");
-        void Bridge.approvalDecision(req.requestId, d);
-        this.closeApproval();
-      },
-      answer: (answers) => {
-        const req = State.pendingApproval;
-        if (!req) return;
-        Sound.play("approve");
-        void Bridge.approvalAnswer(req.requestId, answers);
-        this.closeApproval();
-      },
-      answerInTerminal: () => {
-        const req = State.pendingApproval;
-        if (!req) return;
-        Sound.play("blip");
-        void Bridge.approvalDecline(req.requestId);
-        this.closeApproval();
-      },
+      decide: () => {},
+      answer: () => {},
+      answerInTerminal: () => {},
       toggleSound: () => {
         State.settings.soundEnabled = !State.settings.soundEnabled;
         Sound.setEnabled(State.settings.soundEnabled);
@@ -896,26 +823,15 @@ export class Island {
       this.toggleTodo();
     };
 
-    this.views = buildViews(actions, () => this.animateGeometry(false));
+    this.views = buildViews(actions);
     this.viewsEl = h("div", { id: "views" });
     for (const v of this.views.values()) this.viewsEl.append(v.el);
     this.contentEl = h("div", { id: "content" }, this.header.el, this.viewsEl);
-
-    this.uploadCanvas = new UploadCanvas({
-      ask: () => {
-        State.promptContext = State.droppedFile
-          ? { kind: "file", name: State.droppedFile.name, path: State.droppedFile.path }
-          : null;
-        this.setView("prompt");
-      },
-      cancel: () => this.discardDrop(),
-    });
 
     this.clipEl = h(
       "div",
       { id: "island-clip" },
       this.greetingCanvas,
-      this.uploadCanvas.el,
       this.contentEl,
     );
     this.islandEl = h(
@@ -986,10 +902,8 @@ export class Island {
       void Bridge.focusWindow(false);
     }
     if (mode !== "expanded") {
-      closePlanCard();
       this.closeSettingsPanel();
       this.engine.resetMorph();
-      UploadSeq.deactivate();
     }
     // A hidden island shrinks the window to the wake strip: nothing of the
     // widget could be seen or reached any more.
@@ -1006,17 +920,7 @@ export class Island {
     State.notify();
   }
 
-  private get uploadActive(): boolean {
-    return State.mode === "expanded" && UploadSeq.isActive && UPLOAD_VIEWS.has(State.view);
-  }
-
-  private stopSequenceIfLeaving(view: IslandViewName) {
-    if (UploadSeq.isActive && !UPLOAD_VIEWS.has(view)) UploadSeq.deactivate();
-  }
-
   expand(view: IslandViewName) {
-    this.stopSequenceIfLeaving(view);
-    if (view !== "overview") closePlanCard();
     State.view = view;
     if (State.mode !== "expanded") this.setMode("expanded");
     else this.animateGeometry(false);
@@ -1024,10 +928,7 @@ export class Island {
     State.notify();
   }
 
-    setView(view: IslandViewName) {
-    
-    this.stopSequenceIfLeaving(view);
-    if (view !== "overview") closePlanCard();
+  setView(view: IslandViewName) {
     if (State.mode !== "expanded") {
       this.fsm.forceHome();
       State.view = view;
@@ -1043,10 +944,6 @@ export class Island {
   }
 
   collapse() {
-    if (State.pendingApproval) {
-      this.foldApproval();
-      return;
-    }
     State.isPinned = false;
     this.fsm.pinned = false;
     this.fsm.forcePetit();
@@ -1070,7 +967,7 @@ export class Island {
 
   toggleWardrobe() {
     if (State.paused || State.mode === "hidden") return;
-    if (State.mode === "expanded" && (State.view === "greeting" || this.uploadActive)) return;
+    if (State.mode === "expanded" && (State.view === "greeting")) return;
     if (State.mode === "expanded" && State.view === "wardrobe") this.setView(State.defaultView());
     else this.setView("wardrobe");
   }
@@ -1118,7 +1015,7 @@ export class Island {
   }
 
   flyOutOrHome() {
-    const busy = State.mode === "expanded" && (State.view === "greeting" || this.uploadActive);
+    const busy = State.mode === "expanded" && (State.view === "greeting");
     if (busy && !State.mochiOnDesktop) return;
     this.desktop.flyOutOrHome();
   }
@@ -1127,112 +1024,8 @@ export class Island {
     this.views.get(State.view)?.command?.(command);
   }
 
-  private onDragDrop(e: { type: string; paths?: string[] }) {
-    if (e.type !== "over") void Bridge.log(`drag ${e.type} ${e.paths?.length ?? 0} file(s)`);
-    if (State.paused) return;
-    switch (e.type) {
-      case "enter":
-      case "over": {
-        if (State.fileDragOver) return;
-        State.fileDragOver = true;
-        this.engine.animateMorph(1);
-        UploadSeq.enterZone(State.mouseInIsland.x, State.mouseInIsland.y);
-        this.alert("upload");
-        break;
-      }
-      case "leave": {
-        if (!State.fileDragOver) return;
-        State.fileDragOver = false;
-        this.engine.animateMorph(0);
-        UploadSeq.exitZone();
-        State.notify();
-        break;
-      }
-      case "drop": {
-        State.fileDragOver = false;
-        const path = e.paths?.[0];
-        if (!path) {
-          this.engine.animateMorph(0);
-          this.setView(State.defaultView());
-          return;
-        }
-        this.swallow(path);
-        break;
-      }
-    }
-  }
-
-  private swallow(path: string) {
-    const name = path.split(/[\\/]/).pop() || "file";
-    State.droppedFile = { name, path };
-    State.promptContext = { kind: "file", name, path };
-    State.chatHistory = [];
-    void Bridge.chatReset();
-
-    UploadSeq.performDrop(State.uploadDuration);
-    this.uploadTens = 0;
-    this.uploadDone = false;
-
-    this.engine.gulp();
-    Sound.play("approve");
-    this.engine.triggerEmote("happy");
-    this.engine.animateMorph(0);
-
-    State.uploadProgress = 0;
-    this.setView("uploading");
-    this.ensureRunning();
-
-    void Bridge.ingestFile(path)
-      .then((file) => {
-        if (State.droppedFile?.path !== path) return;
-        State.droppedFile = { name: file.name, path: file.path };
-        State.promptContext = { kind: "file", name: file.name, path: file.path };
-        State.notify();
-      })
-      .catch((err) => {
-        if (State.droppedFile?.path !== path) return;
-        UploadSeq.deactivate();
-        State.noteMessage = String(err).replace(/^Error:\s*/, "");
-        this.engine.animateMorph(0);
-        this.setView("note");
-        Sound.play("error");
-        window.setTimeout(() => this.setView(State.defaultView()), 2400);
-      });
-  }
-
-  private discardDrop() {
-    State.droppedFile = null;
-    State.promptContext = null;
-    this.setView(State.defaultView());
-  }
-
-  private stepSequence() {
-    const since = UploadSeq.sinceDrop();
-    if (since == null) return;
-    const dur = State.uploadDuration;
-    const p = Math.max(0, Math.min(1, (since - PRE_PROGRESS) / dur));
-
-    const tens = Math.floor(p * 10);
-    if (tens > this.uploadTens && tens < 10) {
-      this.uploadTens = tens;
-      Sound.play("tick");
-    }
-
-    if (!this.uploadDone && since >= PRE_PROGRESS + dur) {
-      this.uploadDone = true;
-      Sound.play("approve");
-      this.engine.triggerEmote("happy");
-    }
-    if (since >= PRE_PROGRESS + dur + 1 && State.view === "uploading") {
-      this.setView("choose");
-    }
-  }
-
   private targetSize(): { w: number; h: number; r: number } {
     let { w, h } = islandSize(State.mode, State.view, State.chatHistory.length);
-    if (State.mode === "expanded" && State.view === "question" && State.pendingApproval?.questions) {
-      h = QUESTION_PICKER_H;
-    }
     const r = State.mode === "expanded" ? EXPANDED_CORNER : ROUNDED_CORNER;
     return { w, h, r };
   }
@@ -1265,7 +1058,6 @@ export class Island {
     this.miniGrid.style.left = `${w - 40 - 14.5}px`;
     this.miniGrid.style.top = `${hh / 2 - 14.5}px`;
     this.greetingCanvas.style.left = `${(w - EXPANDED_W) / 2}px`;
-    this.uploadCanvas.el.style.left = `${(w - EXPANDED_W) / 2}px`;
 
     const rect = this.islandRect();
     const p = this.pushedRect;
@@ -1302,7 +1094,7 @@ export class Island {
 
   private canDragIsland(): boolean {
     if (State.mode === "hidden") return false;
-    return !(State.mode === "expanded" && (State.view === "greeting" || this.uploadActive));
+    return !(State.mode === "expanded" && (State.view === "greeting"));
   }
 
   private updateWindowCollapsed() {
@@ -1434,8 +1226,7 @@ export class Island {
           return;
         }
         if (State.mode === "expanded") {
-          if (State.pendingApproval) this.foldApproval();
-          else if (!State.isPinned) this.collapse();
+          if (!State.isPinned) this.collapse();
         }
       }
       State.lastActivity = performance.now();
@@ -1468,9 +1259,6 @@ export class Island {
     const rect = this.islandRect();
     State.mouseInIsland = { x: x - rect.x, y: y - rect.y };
 
-    if (UploadSeq.isActive && !UploadSeq.dropped) {
-      UploadSeq.updateCursor(State.mouseInIsland.x, State.mouseInIsland.y);
-    }
 
     const inIsland =
       x >= rect.x - HIT_MARGIN && x <= rect.x + rect.w + HIT_MARGIN &&
@@ -1503,7 +1291,7 @@ export class Island {
 
   private canDragOut(): boolean {
     if (State.mode === "hidden" || !this.desktop.canPickUp()) return false;
-    return !(State.mode === "expanded" && (State.view === "greeting" || this.uploadActive));
+    return !(State.mode === "expanded" && (State.view === "greeting"));
   }
 
   private isBotHit(x: number, y: number): boolean {
@@ -1599,14 +1387,8 @@ export class Island {
       this.drawBot(dt);
     }
 
-    const uploadActive = this.uploadActive;
-    if (uploadActive) this.uploadCanvas.draw(UploadSeq.frame(), nowMs / 1000);
-    this.uploadCanvas.el.classList.toggle("on", uploadActive);
-    this.viewsEl.classList.toggle("hidden-by-upload", uploadActive);
-
     tickMiniBots(dt);
     const viewAnimating = this.views.get(State.view)?.tick?.(nowMs) === true;
-    if (UploadSeq.isActive) this.stepSequence();
     this.updateCountdown(nowMs);
 
     const settling =
@@ -1615,7 +1397,7 @@ export class Island {
       ? settling
       : settling ||
         !this.botCx.settled || !this.botCy.settled || !this.botSize.settled ||
-        greetingActive || this.engine.busy || UploadSeq.isActive || viewAnimating;
+        greetingActive || this.engine.busy || viewAnimating;
 
     if (busy) {
       requestAnimationFrame(this.frame);
@@ -1633,10 +1415,10 @@ export class Island {
 
     const greetingActive = State.mode === "expanded" && State.view === "greeting";
     const away = State.mochiOnDesktop;
-    const visible = p.opacity > 0 && !greetingActive && !this.uploadActive && !away;
+    const visible = p.opacity > 0 && !greetingActive && !away;
     this.botCanvas.style.opacity = visible ? "1" : "0";
 
-    if (State.mode === "expanded" && State.view !== "uploading" && !greetingActive && !this.uploadActive && !away) {
+    if (State.mode === "expanded" && !greetingActive && !away) {
       const d = p.diameter;
       const color = botGlowColor(State.effectiveState);
       this.botGlow.style.display = "block";
@@ -1671,11 +1453,9 @@ export class Island {
     if (!ctx) return;
 
     const focus = State.focusTask;
-    this.engine.bodyColor = planCardOpen()
-      ? hexToRGB(openPlanColor())
-      : focus?.isIntegration
-        ? hexToRGB(focus.color)
-        : null;
+    this.engine.bodyColor = focus?.isIntegration
+      ? hexToRGB(focus.color)
+      : null;
     this.engine.particleOverhang = BOT_OVERHANG;
     this.engine.lookX = this.lookX();
     this.engine.lookY = this.lookY();
@@ -1728,7 +1508,7 @@ export class Island {
 
     const live = expanded && !greetingActive;
     this.contentEl.style.opacity = live ? "1" : "0";
-    this.contentEl.style.pointerEvents = live && !this.uploadActive ? "auto" : "none";
+    this.contentEl.style.pointerEvents = live ? "auto" : "none";
     this.header.el.style.pointerEvents = live ? "auto" : "none";
     this.greetingCanvas.style.display = greetingActive ? "block" : "none";
 
@@ -1744,14 +1524,7 @@ export class Island {
     }
 
     if (this.lastSyncedView !== State.view) {
-      const wasChat = this.lastSyncedView === "prompt";
       this.lastSyncedView = State.view;
-      if (State.view === "prompt") {
-        void Bridge.focusWindow(true);
-        window.setTimeout(() => this.views.get("prompt")?.focus?.(), 120);
-      } else if (wasChat) {
-        void Bridge.focusWindow(false);
-      }
     }
 
     const showGrid = State.mode === "compact";

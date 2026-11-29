@@ -23,7 +23,6 @@ pub fn register(app: &AppHandle) {
     if crate::platform::global_shortcuts_blocked().is_some() {
         return;
     }
-    crate::voice::register(app);
     let gs = app.global_shortcut();
     let _ = gs.unregister(TOGGLE_SHORTCUT);
     let result = gs.on_shortcut(TOGGLE_SHORTCUT, |app, _shortcut, event| {

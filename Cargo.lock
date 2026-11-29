@@ -589,14 +589,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "coucou-hook"
-version = "3.0.0"
-dependencies = [
- "serde_json",
- "windows 0.61.3",
-]
-
-[[package]]
 name = "cpufeatures"
 version = "0.2.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
