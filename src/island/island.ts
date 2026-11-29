@@ -3,12 +3,11 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { Tracked, Spring, clamp } from "../core/anim";
-import { Bridge, IS_TAURI, onDragDrop } from "../core/bridge";
+import { Bridge, IS_TAURI } from "../core/bridge";
 import {
   EXPANDED_CORNER, EXPANDED_W, NOTCH_W, PANEL_H, PANEL_W,
   ROUNDED_CORNER, VIEW_LAYOUTS, botGlowColor, botGlowOpacity, botPosition, chatPromptHeight,
   islandSize,
-  QUESTION_PICKER_H,
   type BotEmoteName, type IslandMode, type IslandViewName,
 } from "../core/layout";
 import { Sound } from "../core/sound";
@@ -875,7 +874,6 @@ export class Island {
         case "home":
           this.expand(State.defaultView());
           if (!this.wasInIsland) this.fsm.mouseLeft();
-          void refreshHookPills();
           break;
         case "coucou":
           this.expand("greeting");
@@ -1231,8 +1229,6 @@ export class Island {
       }
       State.lastActivity = performance.now();
     });
-
-    void onDragDrop((e) => this.onDragDrop(e));
 
     if (!IS_TAURI) this.followPageCursor();
   }

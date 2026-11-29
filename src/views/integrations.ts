@@ -9,7 +9,6 @@ import { ICONS } from "./icons";
 import { State, type AgentTask } from "../core/state";
 import { Bridge } from "../core/bridge";
 import { isComingSoon, pillDefinition } from "../core/pills";
-import { refreshHookPills } from "../island/integrations";
 import { readActivity, readPulse, readStats } from "../core/github";
 import { githubDetail, githubPulseCard } from "./github";
 import { t } from "../i18n/i18n";
@@ -32,20 +31,8 @@ function header(color: string, name: string, kind: string, extra?: Node): HTMLEl
   return row;
 }
 
-/** Highlighted first row + plain rows, the layout every list card shares. */
-function listRow(accent: string, first: boolean, ...children: Node[]): HTMLElement {
-  const row = h("div", { class: first ? "int-row first" : "int-row" }, dot(accent, 5), ...children);
-  if (first) row.style.background = `${accent}14`;
-  return row;
-}
-
 function get(id: string): Record<string, unknown> {
   return (State.integrations[id]?.data ?? {}) as Record<string, unknown>;
-}
-
-function arr(id: string, key: string): Record<string, unknown>[] {
-  const v = get(id)[key];
-  return Array.isArray(v) ? (v as Record<string, unknown>[]) : [];
 }
 
 // ── Not configured / idle ─────────────────────────────────────────────────────
@@ -103,7 +90,6 @@ function iconBtn(title: string, color: string, paths: string, onclick: () => voi
 function idleCard(task: AgentTask, _openSettings: () => void): HTMLElement {
   const info = State.integrations[task.id];
   const configured = info?.configured ?? false;
-  const def = pillDefinition(task.id);
   const status = idleStatus(task.id, info, State.settings.model);
 
   const actions = h("div", { class: "int-actions" });
@@ -128,16 +114,9 @@ function idleCard(task: AgentTask, _openSettings: () => void): HTMLElement {
     actions.append(githubAccountActions(configured, info?.githubAccounts ?? [], task.color));
   }
 
-  // Refresh, or Settings when something still has to be set up.
-  const hookPill = def?.connect.kind === "hooks";
-  if (isComingSoon(task.id) || def?.connect.kind === "none") {
-    // Nothing to set up, and nothing to refresh.
-  } else if (configured && (hookPill || def?.category !== "ai")) {
+  if (task.id === "integration_github" && configured) {
     actions.append(
-      iconBtn(t("Refresh"), task.color, ICON_REFRESH, () =>
-        void (hookPill ? refreshHookPills() : task.id === "integration_github"
-          ? Bridge.githubRefreshNow()
-          : Bridge.refreshIntegration(task.id))),
+      iconBtn(t("Refresh"), task.color, ICON_REFRESH, () => void Bridge.githubRefreshNow()),
     );
   }
 
