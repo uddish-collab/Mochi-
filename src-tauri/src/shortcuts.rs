@@ -59,8 +59,6 @@ const fn action(id: &'static str, keys: &'static str, on: bool, ported: bool) ->
 /// Same order as `ShortcutAction.allCases`.
 pub const ACTIONS: &[ActionDef] = &[
     action("toggleIsland", "Ctrl+Alt+N", false, true),
-    action("nextPill", "Ctrl+Alt+Right", true, true),
-    action("prevPill", "Ctrl+Alt+Left", true, true),
     action("muteToggle", "Ctrl+Alt+S", true, true),
     action("desktopToggle", "Ctrl+Alt+D", true, true),
     action("wardrobeToggle", "Ctrl+Alt+G", true, true),
@@ -78,8 +76,6 @@ pub fn description(id: &str) -> &'static str {
     use crate::i18n::n_;
     match id {
         "toggleIsland" => n_("Open or close the island"),
-        "nextPill" => n_("Next pill"),
-        "prevPill" => n_("Previous pill"),
         "muteToggle" => n_("Mute or unmute Mochi"),
         "desktopToggle" => n_("Send Mochi to the desktop"),
         "wardrobeToggle" => n_("Open the wardrobe"),

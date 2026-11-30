@@ -2,16 +2,11 @@
 
 import { h, svg, clear } from "./dom";
 import { ICONS } from "./icons";
-import { State, type AgentTask } from "../core/state";
+import { State } from "../core/state";
 import { washRGBA, type IslandViewName, type Wash } from "../core/layout";
-import { createMiniBot, pruneMiniBots } from "../mochi/minibots";
-import { renderIntegrationCard, type IntegrationCardHooks } from "./integrations";
-import { highlightRow, listRows, openRow } from "./github";
 import { buildWardrobe } from "./wardrobe";
 import type { Outfit, OutfitSelection } from "../mochi/wardrobe";
-import { language, t, tl } from "../i18n/i18n";
-import type { ViewCommand } from "../island/shortcuts";
-
+import { t, tl } from "../i18n/i18n";
 export interface ViewActions {
   setView(v: IslandViewName): void;
   /** "Cancel" on a dropped file: forgets it and goes back home. */
@@ -48,8 +43,6 @@ export interface ViewHost {
   focus?(): void;
   /** Called every frame while the view is on screen. True = needs another frame. */
   tick?(nowMs: number): boolean | void;
-  /** Ctrl+O / Ctrl+E while the view is on screen (island/shortcuts.ts). */
-  command?(command: ViewCommand): void;
 }
 
 // ── Shared pieces ─────────────────────────────────────────────────────────────
@@ -95,137 +88,18 @@ export function buildHeader(actions: ViewActions): ViewHost {
 
 // ── Overview ──────────────────────────────────────────────────────────────────
 
-function buildOverview(actions: ViewActions): ViewHost {
-  const leftBody = h("div", { class: "left-body" });
-  const jump = h(
-    "button",
-    { class: "icon-btn jump", title: tl("Open"), onclick: () => actions.openTarget() },
-    svg(ICONS.arrowUpRight, 8),
-  );
-  const left = card(null, leftBody, jump);
-  const pills = h("div", { class: "pills" });
-  const right = card(null, pills);
-
-  const el = h("div", { class: "view overview" },
-    h("div", { class: "left" }, left),
-    h("div", { class: "right" }, right),
-  );
-
-  let pillIds = "";
-  let detailOpen = false;
-  let lastFocus: string | null = null;
-  let cardKey = "";
-  let shownSelection: number | null = null;
-
-  const hooks: IntegrationCardHooks = {
-    get detailOpen() {
-      return detailOpen;
-    },
-    openDetail() {
-      detailOpen = true;
-      cardKey = "";
-      State.notify();
-    },
-    closeDetail() {
-      detailOpen = false;
-      cardKey = "";
-      State.notify();
-    },
-    openSettings: () => actions.openSettingsWindow(),
-  };
-
-  return {
-    el,
-    command(command) {
-      if (command === "openSelection") {
-        if (State.cardSelection == null) return;
-        openRow(listRows(leftBody)[State.cardSelection]);
-      }
-    },
-    sync() {
-      const task = State.focusTask;
-      if (task?.id !== lastFocus) {
-        lastFocus = task?.id ?? null;
-        detailOpen = false;
-        cardKey = "";
-      }
-
-      if (task) {
-        const info = State.integrations[task.id];
-        const key = [
-          language(), task.id, task.color, detailOpen, task.state, task.steps.join("|"),
-          info?.loaded, info?.error, info?.configured,
-          JSON.stringify(info?.data ?? {}),
-        ].join("~");
-        if (key !== cardKey) {
-          cardKey = key;
-          clear(leftBody);
-          leftBody.append(renderIntegrationCard(task, hooks));
-        }
-      }
-
-      const simpleCard = ["integration_vscode", "integration_github"].includes(task?.id ?? "");
-      jump.style.display = detailOpen || simpleCard ? "none" : "";
-
-      const rows = listRows(leftBody);
-      State.cardItemCount = rows.length;
-      if (State.cardSelection != null && State.cardSelection >= rows.length) State.cardSelection = null;
-      highlightRow(rows, State.cardSelection, State.cardSelection !== shownSelection);
-      shownSelection = State.cardSelection;
-
-      const others = State.tasks.slice(0, 5);
-      const pillKey = others.map((t) => `${t.id}:${t.color}:${t.pillBadge ?? ""}`).join("|");
-      if (pillKey !== pillIds) {
-        pillIds = pillKey;
-        clear(pills);
-        for (const t of others) pills.append(buildPill(t, actions));
-        pruneMiniBots();
-      }
-    },
-  };
-}
-function buildPill(task: AgentTask, actions: ViewActions): HTMLElement {
-  const label = task.name;
-  const canvas = createMiniBot(task, 24);
-  const pill = h(
+function buildOverview(): ViewHost {
+  const body = h(
     "div",
-    { class: "pill", onclick: () => actions.setFocus(task.id) },
-    canvas,
-    h("span", { class: "lbl", text: label }),
+    { class: "stack", style: "padding:0 18px 0 118px;flex-direction:row;align-items:center;gap:16px" },
+    h(
+      "div",
+      { style: "display:flex;flex-direction:column;gap:5px" },
+      h("div", { class: "title", text: "Mochi" }),
+    ),
   );
-  pill.style.borderColor = `${task.color}24`;
-  pill.addEventListener("mouseenter", () => {
-    pill.style.background = `${task.color}2e`;
-    pill.style.borderColor = `${task.color}8c`;
-    pill.style.boxShadow = `0 2px 10px ${task.color}59`;
-    (pill.querySelector(".lbl") as HTMLElement).style.color = lighten(task.color, 0.3);
-  });
-  pill.addEventListener("mouseleave", () => {
-    pill.style.background = "";
-    pill.style.borderColor = `${task.color}24`;
-    pill.style.boxShadow = "";
-    (pill.querySelector(".lbl") as HTMLElement).style.color = "";
-  });
-
-  if (task.pillBadge) {
-    const colors = { approval: "#F5A524", finished: "#22C55E", error: "#F4505E" } as const;
-    const icons = { approval: ICONS.bang, finished: ICONS.check, error: ICONS.xmark } as const;
-    const inner = h("i", { style: `background:${colors[task.pillBadge]}` }, svg(icons[task.pillBadge], 6, { stroke: task.pillBadge === "finished" ? 3 : 0 }));
-    const badge = h("div", { class: "pill-badge" }, inner);
-    badge.style.boxShadow = `0 0 4px ${colors[task.pillBadge]}99`;
-    pill.append(badge);
-  }
-  return pill;
+  return { el: h("div", { class: "view" }, card(null, body)), sync() {} };
 }
-
-function lighten(hex: string, amount: number): string {
-  const v = parseInt(hex.replace("#", ""), 16);
-  const c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((x) =>
-    Math.min(255, Math.round(x + amount * 255)),
-  );
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
-}
-
 // ── Empty ─────────────────────────────────────────────────────────────────────
 
 function buildEmpty(): ViewHost {
@@ -307,7 +181,7 @@ export function buildViews(
   actions: ViewActions,
 ): Map<IslandViewName, ViewHost> {
   const map = new Map<IslandViewName, ViewHost>();
-  map.set("overview", buildOverview(actions));
+  map.set("overview", buildOverview());
   map.set("empty", buildEmpty());
   map.set("confused", buildConfused());
   map.set("settings", buildSettings(actions));

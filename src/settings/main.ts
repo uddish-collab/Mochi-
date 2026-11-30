@@ -10,17 +10,10 @@ import {
 } from "../core/shortcuts";
 import { DEFAULT_SETTINGS, type Settings } from "../core/state";
 import { SOUND_NAMES } from "../core/sound";
-import {
-  MAX_DECLARED, PILL_CATEGORIES, availablePills, chooseMainPill, isComingSoon, mainPillChoices,
-  sanitizeDeclared, toggleDeclared, type PillDefinition,
-} from "../core/pills";
 import { h, clear } from "../views/dom";
-import { colorDot } from "./colors";
 import {
   LANGUAGES, isRtl, onLanguageChange, resolveLanguage, setLanguage, systemLanguages, t,
 } from "../i18n/i18n";
-
-const MAX_ACTIVE = MAX_DECLARED;
 
 let settings: Settings = { ...DEFAULT_SETTINGS };
 let version = "";
@@ -29,12 +22,6 @@ const root = document.getElementById("settings-root")!;
 
 async function save() {
   await Bridge.saveSettings(settings);
-}
-
-/** A colour was picked for a pill's Mochi (see ./colors.ts): the island follows. */
-function pickColor(next: Record<string, string>) {
-  settings.pillColors = next;
-  void save();
 }
 
 // ── Reusable bits ─────────────────────────────────────────────────────────────
@@ -47,94 +34,6 @@ function toggle(on: boolean, onChange: (v: boolean) => void): HTMLElement {
     onChange(next);
   });
   return el;
-}
-
-// ── Active pills section ──────────────────────────────────────────────────────
-
-/**
- * The tools you use (Mac 0.1.1–0.1.2): pick the main workspace tool, which is
- * always on and takes no slot, and declare the agents and chat providers you
- * want as pills. Services are declared in Integrations below, next to their keys.
- */
-function activePillsSection(connected: Record<string, boolean>): HTMLElement {
-  const slots = h("div", { class: "hint" });
-  const main = h("select", {}) as HTMLSelectElement;
-  for (const def of mainPillChoices()) main.append(h("option", { value: def.id, text: def.name }));
-  main.addEventListener("change", () => {
-    const next = chooseMainPill(settings, main.value);
-    if (!next) return;
-    settings.mainPill = next.mainPill;
-    settings.activeIntegrations = next.activeIntegrations;
-    declaredChanged();
-  });
-  const groups = h("div", { style: "display:flex;flex-direction:column;gap:12px" });
-
-  /** Why a pill would show nothing yet, as on the Mac's row. */
-  function hint(def: PillDefinition): string | null {
-    if (isComingSoon(def.id)) return t("Coming soon");
-    if (def.connect.kind === "hooks" && !connected[def.id]) return t("Hooks not installed");
-    if (def.connect.kind === "key" && !connected[def.id]) return t("Key not configured");
-    if (def.connect.kind === "server" && !settings[def.connect.field]) return t("Not connected");
-    return null;
-  }
-
-  function row(def: PillDefinition): HTMLElement {
-    const isMain = def.id === settings.mainPill;
-    const on = settings.activeIntegrations.includes(def.id);
-    const full = !isMain && !on && settings.activeIntegrations.length >= MAX_ACTIVE;
-    const el = h("div", { class: full ? "pill-row full" : "pill-row" },
-      colorDot(def, "width:10px;height:10px", () => settings.pillColors, pickColor),
-      h("span", { class: "name", text: def.name }),
-    );
-    if (isMain) {
-      el.append(h("span", { class: "state", text: t("Main") }));
-      return el;
-    }
-    const why = hint(def);
-    el.append(h("span", { class: "state", text: why ?? "" }));
-    const sw = h("button", { class: on ? "switch on" : "switch" }) as HTMLButtonElement;
-    sw.disabled = full;
-    sw.addEventListener("click", () => {
-      const next = toggleDeclared(settings, def.id);
-      if (!next) return;
-      settings.activeIntegrations = next;
-      declaredChanged();
-    });
-    el.append(sw);
-    return el;
-  }
-
-  function draw() {
-    const used = settings.activeIntegrations.length;
-    slots.textContent = t("{used}/{max} slots in use — the main tool doesn't take one.", { used, max: MAX_ACTIVE });
-    slots.classList.toggle("full", used >= MAX_ACTIVE);
-    main.value = settings.mainPill;
-    clear(groups);
-    for (const cat of PILL_CATEGORIES) {
-      const pills = availablePills().filter((p) => p.category === cat.id);
-      if (pills.length === 0) continue;
-      groups.append(h("div", { class: "pill-group" }, h("h3", { text: t(cat.title) }), ...pills.map(row)));
-    }
-  }
-  declaredViews.push(draw);
-  draw();
-
-  return h(
-    "section",
-    {},
-    h("h2", {}, h("span", { text: t("Active pills") })),
-    h("div", { class: "hint", text: t("Choose the tools you use. Mochi only shows what you declare here.") }),
-    slots,
-    h("div", { class: "row" }, h("label", { text: t("Main tool") }), main),
-    groups,
-  );
-}
-
-const declaredViews: (() => void)[] = [];
-
-function declaredChanged() {
-  for (const redraw of declaredViews) redraw();
-  void save();
 }
 
 // ── General section ───────────────────────────────────────────────────────────
@@ -528,7 +427,6 @@ async function main() {
   void onEvent<Settings>("settings-changed", (s) => {
     settings = { ...settings, ...s };
     shortcutsListener?.settingsChanged();
-    for (const redraw of declaredViews) redraw();
     applyLanguage();
   });
 }
@@ -538,14 +436,11 @@ async function render() {
   const shortcutReport = await Bridge.shortcutsStatus();
 
   // A main pill this build can run, and no pill declared twice.
-  settings = { ...settings, ...sanitizeDeclared(settings) };
 
-  declaredViews.length = 0;
   shortcutsListener = null;
   clear(root);
   root.append(
     h("h1", {}, h("span", { text: "Mochi" }), h("span", { class: "version", text: version })),
-    activePillsSection({}),
     generalSection(),
     shortcutsSection(shortcutReport),
     h("div", {

@@ -5,7 +5,6 @@ import { Bridge, IS_TAURI, onEvent } from "./core/bridge";
 import { Sound } from "./core/sound";
 import { State, type Settings } from "./core/state";
 import { Island } from "./island/island";
-import { registerIntegrationHandlers, refreshConfigured } from "./island/integrations";
 import { registerShortcutHandlers } from "./island/shortcuts";
 import { onLanguageChange, resolveLanguage, setLanguage, systemLanguages } from "./i18n/i18n";
 
@@ -26,40 +25,19 @@ async function main() {
   if (boot) {
     State.settings = { ...State.settings, ...boot.settings };
   }
-  // Move older default main pills to VS Code once.
-  if (boot && (boot.settings.accountHubVersion ?? 0) < 1) {
-    if (boot.settings.mainPill === "integration_claude") {
-      State.settings.mainPill = "integration_vscode";
-    }
-    State.settings.accountHubVersion = 1;
-  }
-  // A language change redraws the island in place: the texts given as tl(…)
-  // relabel themselves (views/dom.ts) and the views redraw the rest on this
-  // sync. Nothing is rebuilt.
   onLanguageChange(() => State.notify());
   applyLanguage();
   // Rust shows the tray and its errors in the same language as the webview.
   void Bridge.setSystemLanguages(systemLanguages());
   island.applySettings();
-  State.loadIntegrationTasks();
-  if (boot && (
-    boot.settings.mainPill !== State.settings.mainPill ||
-    boot.settings.accountHubVersion !== State.settings.accountHubVersion ||
-    JSON.stringify(boot.settings.activeIntegrations) !== JSON.stringify(State.settings.activeIntegrations)
-  )) {
-    void Bridge.saveSettings(State.settings);
-  }
   if (boot && !boot.cursorPoll) island.followPageCursor();
   await island.desktop.init();
 
   await onEvent<{ x: number; y: number }>("cursor", ({ x, y }) => island.onCursor(x, y));
   await onEvent<boolean>("pointer-inside", (inside) => island.setPointerInside(inside));
 
-  /** Pause has to reach Rust too, or the pollers keep calling out. */
   const setPaused = (on: boolean) => {
-    if (State.paused === on) return;
     State.paused = on;
-    void Bridge.setPaused(on);
   };
 
   await onEvent<string>("tray", (what) => {
@@ -93,17 +71,11 @@ async function main() {
 
   // The settings window writes preferences; apply them here without a restart.
   await onEvent<Settings>("settings-changed", (s) => {
-    const previousMain = State.mainPillId;
     State.settings = { ...State.settings, ...s };
     applyLanguage();
     island.applySettings();
-    State.loadIntegrationTasks();
-    // A new main tool comes to the front, as on macOS.
-    if (State.mainPillId !== previousMain) State.setFocus(State.mainPillId);
-    void refreshConfigured();
   });
 
-  registerIntegrationHandlers(island);
   registerShortcutHandlers(island, () => setPaused(false));
 
   // The greeting plays its sound the moment launch() starts. Let the sounds

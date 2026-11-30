@@ -44,6 +44,4 @@ fn toggle(app: &AppHandle) {
     } else {
         let _ = win.show();
     }
-    // Hidden means stopped: the pollers stop talking to the network too.
-    crate::integrations::set_paused(hide);
 }

@@ -4,7 +4,6 @@
 
 import { h } from "./dom";
 import { State } from "../core/state";
-import { pillDefinition } from "../core/pills";
 import { drawWardrobeIcon } from "../mochi/outfits";
 import {
   OUTFIT_KEYS, OUTFIT_SELECTIONS, WARDROBE_STRINGS, parseOutfit, resolveOutfit, seasonalOutfit,
@@ -89,8 +88,7 @@ export function buildWardrobe(actions: ViewActions): ViewHost {
     el,
     sync() {
       drawIcons();
-      const id = State.focusedMochiId;
-      target.textContent = `For ${State.focusTask?.name ?? pillDefinition(id)?.name ?? "Mochi"}`;
+      target.textContent = `For ${State.focusTask?.name ?? "Mochi"}`;
       // The island drops the preview when the view closes: so does the hover.
       if (State.wardrobePreview == null) hovered = null;
       const current = parseOutfit(State.focusedMochiOutfit);

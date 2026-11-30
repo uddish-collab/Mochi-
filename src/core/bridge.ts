@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import type { GitHubAccount, Settings } from "./state";
+import type { Settings } from "./state";
 
 export const IS_TAURI =
   typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -55,8 +55,6 @@ export const Bridge = {
   /** Displays the island can be pinned to: `key` is what `settings.screen` stores. */
   listMonitors: () => call<{ key: string; label: string }[]>("list_monitors"),
 
-  openUrl: (url: string) => call<void>("open_url", { url }),
-
   /** Which of these sounds have a file of the user's own in the sounds folder. */
   customSounds: (names: readonly string[]) => call<string[]>("custom_sounds", { names }),
   /** The user's file for one sound, as raw bytes. */
@@ -65,29 +63,12 @@ export const Bridge = {
   /** Tells the island to read the sounds folder again ("sounds-changed"). */
   reloadSounds: () => call<void>("reload_sounds"),
 
-  /** Opens the folder in VS Code when `code` is on PATH. */
-  openInVSCode: (path: string | null) => call<boolean>("open_in_vscode", { path }),
-
   quit: () => call<void>("quit_app"),
 
   openSettingsWindow: () => call<void>("open_settings_window"),
 
   /** Writes to %LOCALAPPDATA%\Coucou\coucou.log, next to the Rust lines. */
   log: (message: string) => call<void>("log_line", { message }),
-
-  // ── GitHub & integrations ─────────────────────────────────────────────────
-  /** Opens GitHub CLI's interactive auth flow. */
-  accountAuth: (provider: string, account?: string) =>
-    callOrThrow<void>("account_auth", { provider, account: account ?? null }),
-  /** Account names only; GitHub auth tokens stay in Rust and gh's credential store. */
-  githubAuthAccounts: () => call<{ cliInstalled: boolean; configured: boolean; state: "missing-cli" | "authenticated" | "unauthenticated" | "error"; accounts: GitHubAccount[] }>("github_auth_accounts"),
-  /** The GitHub card is on screen: refetch that part if it is stale. */
-  githubRefresh: (section: "pulse" | "activity") => call<void>("github_refresh", { section }),
-  /** Explicitly refresh every GitHub dashboard section. */
-  githubRefreshNow: () => call<void>("github_refresh_now"),
-
-  /** Tray → Pause. Stops the integration pollers, not just the island. */
-  setPaused: (paused: boolean) => call<void>("set_paused", { paused }),
 
   // ── Global shortcuts ──────────────────────────────────────────────────────
   /** How each global shortcut went when Rust last registered them. */
@@ -216,12 +197,6 @@ export interface HookPreview {
   settingsPath: string;
   /** Hand back to hooksApply so only the reviewed diff is ever written. */
   fingerprint: string;
-}
-
-/** Same as `call`, but surfaces the error so the UI can show what went wrong. */
-async function callOrThrow<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  if (!IS_TAURI) throw new Error("not running inside Coucou");
-  return invoke<T>(cmd, args);
 }
 
 export type BridgeEvent =

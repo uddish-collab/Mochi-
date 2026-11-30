@@ -20,16 +20,10 @@ import { N_ } from "../i18n/i18n";
 
 export const SHORTCUT_TEXT = {
   toggleIsland: N_("Open or close the island"),
-  nextPill: N_("Next pill"),
-  prevPill: N_("Previous pill"),
   muteToggle: N_("Mute or unmute Mochi"),
   desktopToggle: N_("Send Mochi to the desktop"),
   wardrobeToggle: N_("Open the wardrobe"),
   island: {
-    nextPrev: N_("Next or previous pill"),
-    byNumber: N_("Go to pill 1 to 9"),
-    navItems: N_("Navigate list items"),
-    open: N_("Open selected item"),
     settings: N_("Open Settings"),
     pin: N_("Keep the island open"),
     close: N_("Close the island"),
@@ -41,8 +35,6 @@ export const SHORTCUT_TEXT = {
 /** Mac `ShortcutAction` raw values. Stored in settings.json: never rename one. */
 export type ShortcutId =
   | "toggleIsland"
-  | "nextPill"
-  | "prevPill"
   | "muteToggle"
   | "desktopToggle"
   | "wardrobeToggle";
@@ -61,8 +53,6 @@ const def = (id: ShortcutId, defaultKeys: string, enabledByDefault: boolean, por
 /** Same order and defaults as ACTIONS in src-tauri/src/shortcuts.rs. */
 export const SHORTCUTS: readonly ShortcutDef[] = [
   def("toggleIsland", "Ctrl+Alt+N", false, true),
-  def("nextPill", "Ctrl+Alt+Right", true, true),
-  def("prevPill", "Ctrl+Alt+Left", true, true),
   def("muteToggle", "Ctrl+Alt+S", true, true),
   def("desktopToggle", "Ctrl+Alt+D", true, true),
   def("wardrobeToggle", "Ctrl+Alt+G", true, true),
@@ -339,22 +329,12 @@ export function pillByNumber(ids: readonly string[], n: number): string | null {
 
 /** Shown read-only in Settings, like ShortcutLogic.islandShortcuts, in its order. */
 export const ISLAND_SHORTCUTS: readonly { keys: string; description: string }[] = [
-  { keys: "Ctrl+→ / Ctrl+←", description: SHORTCUT_TEXT.island.nextPrev },
-  { keys: "Ctrl+1 – Ctrl+9", description: SHORTCUT_TEXT.island.byNumber },
-  { keys: "Ctrl+↓ / Ctrl+↑", description: SHORTCUT_TEXT.island.navItems },
-  { keys: "Ctrl+O", description: SHORTCUT_TEXT.island.open },
   { keys: "Ctrl+,", description: SHORTCUT_TEXT.island.settings },
   { keys: "Ctrl+P", description: SHORTCUT_TEXT.island.pin },
   { keys: "Esc", description: SHORTCUT_TEXT.island.close },
 ];
 
 export type IslandKeyAction =
-  | { kind: "cycle"; delta: 1 | -1 }
-  | { kind: "pill"; number: number }
-  /** Ctrl+↓ / Ctrl+↑: the highlight through the card's list (⌘↓ ⌘↑). */
-  | { kind: "list"; delta: 1 | -1 }
-  /** Ctrl+O: opens the highlighted item (⌘O). */
-  | { kind: "openSelection" }
   | { kind: "settings" }
   | { kind: "pin" };
 
@@ -364,22 +344,11 @@ export type IslandKeyAction =
  */
 export function islandKeyAction(
   e: KeyPress,
-  ctx: { view: string; inTextField: boolean },
+  _ctx: { view: string; inTextField: boolean },
 ): IslandKeyAction | null {
   if (!e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return null;
-  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-    if (ctx.inTextField) return null;
-    return { kind: "cycle", delta: e.key === "ArrowRight" ? 1 : -1 };
-  }
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    if (ctx.inTextField) return null;
-    return { kind: "list", delta: e.key === "ArrowDown" ? 1 : -1 };
-  }
-  const digit = /^Digit([1-9])$/.exec(e.code);
-  if (digit) return { kind: "pill", number: Number(digit[1]) };
   const letter = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^Key([A-Z])$/.exec(e.code)?.[1].toLowerCase();
   if (letter === "p") return { kind: "pin" };
-  if (letter === "o") return { kind: "openSelection" };
   if (e.key === "," || e.code === "Comma") return { kind: "settings" };
   return null;
 }

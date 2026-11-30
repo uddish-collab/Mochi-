@@ -39,7 +39,7 @@ test("English is the key itself, other languages come from either table", () => 
   assert.equal(t("Allow"), "Allow");
   inLanguage("fr", () => {
     assert.equal(t("Allow"), "Autoriser"); // the Mac's catalog
-    assert.equal(t("Workspace"), "Espace de travail"); // extra.json
+    assert.equal(t("Settings — Mochi"), "Réglages — Mochi"); // extra.json
   });
   inLanguage("zh-Hans", () => assert.equal(t("Cancel"), "取消"));
 });
@@ -61,21 +61,15 @@ test("placeholders are filled in every language, unknown ones are left as they a
 });
 
 test("plurals follow each language's rules", () => {
-  const files = (n) => tn("{count} repo", "{count} repos", n);
-  assert.equal(files(1), "1 repo");
-  assert.equal(files(3), "3 repos");
+  const models = (n) => tn("✓ Connected · {count} model", "✓ Connected · {count} models", n);
+  assert.equal(models(1), "✓ Connected · 1 model");
+  assert.equal(models(3), "✓ Connected · 3 models");
   inLanguage("fr", () => {
-    assert.equal(files(1), "1 dépôt");
-    assert.equal(files(0), "0 dépôt"); // French: 0 and 1 are singular
-    assert.equal(files(5), "5 dépôts");
+    assert.equal(models(1), "✓ Connecté · 1 modèle");
+    assert.equal(models(0), "✓ Connecté · 0 modèle"); // French: 0 and 1 are singular
+    assert.equal(models(5), "✓ Connecté · 5 modèles");
   });
-  inLanguage("ru", () => {
-    assert.equal(files(1), "1 репозиторий");
-    assert.equal(files(3), "3 репозитория");
-    assert.equal(files(5), "5 репозиториев");
-    assert.equal(files(21), "21 репозиторий");
-  });
-  inLanguage("zh-Hans", () => assert.equal(files(7), "7 个仓库"));
+  inLanguage("zh-Hans", () => assert.equal(models(7), "✓ 已连接 · 7 个模型"));
   // The Mac's plural entry: Spanish one/other.
   inLanguage("es", () => {
     assert.equal(tn("✓ Connected · {count} model", "✓ Connected · {count} models", 1), "✓ Conectado · 1 modelo");
@@ -216,7 +210,7 @@ function usedKeys() {
 
 test("every string the code shows is translated in every language", () => {
   const keys = usedKeys();
-  assert.ok(keys.size > 100, `only ${keys.size} keys found — has the scan broken?`);
+  assert.ok(keys.size > 50, `only ${keys.size} keys found — has the scan broken?`);
   const missing = [...keys].filter(([key]) => !isComplete(key)).map(([key, path]) => `${path}: ${JSON.stringify(key)}`);
   assert.deepEqual(missing, []);
   // And the hand-written table carries nothing the code no longer uses.
@@ -227,7 +221,7 @@ test("every string the code shows is translated in every language", () => {
 test("lookup() answers from the merged tables", () => {
   assert.equal(lookup("Allow", "en"), undefined);
   assert.equal(lookup("Allow", "pt-BR"), "Permitir");
-  assert.equal(typeof lookup("{count} repos", "ru"), "object");
+  assert.equal(lookup("Settings — Mochi", "fr"), "Réglages — Mochi");
 });
 
 // ── No English left outside t() ───────────────────────────────────────────────

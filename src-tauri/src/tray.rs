@@ -47,11 +47,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                     let is_visible = win.is_visible().unwrap_or(true);
                     if is_visible {
                         let _ = win.hide();
-                        crate::integrations::set_paused(true);
                         update_visibility_label(app, false);
                     } else {
                         let _ = win.show();
-                        crate::integrations::set_paused(false);
                         update_visibility_label(app, true);
                     }
                 }

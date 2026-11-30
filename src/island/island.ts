@@ -17,10 +17,9 @@ import { Greeting } from "../mochi/greeting";
 import { createMiniBot, pruneMiniBots, syncMiniBotStates, tickMiniBots } from "../mochi/minibots";
 import { SeasonCache, parseOutfit } from "../mochi/wardrobe";
 import { buildHeader, buildViews, type ViewActions, type ViewHost } from "../views/views";
-import { h, clear, dot, svg } from "../views/dom";
+import { h, clear, svg } from "../views/dom";
 import { ICONS } from "../views/icons";
 import { tl } from "../i18n/i18n";
-import { pillDefinition } from "../core/pills";
 import { IslandStateMachine } from "./fsm";
 import { DesktopLink } from "./desktop";
 import type { ViewCommand } from "./shortcuts";
@@ -472,61 +471,7 @@ export class Island {
       window.addEventListener("pointerup", onPointerUp);
     });
 
-    // Section 1: Active Pills
-    const pillsTitle = h("div", {
-      style:
-        "font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:rgba(255,255,255,0.45);margin-top:10px;margin-bottom:6px;",
-      text: tl("Active pills"),
-    });
-
-    const vscodeDef = pillDefinition("integration_vscode");
-    const vscodeRow = h(
-      "div",
-      {
-        style:
-          "display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);margin-bottom:4px;",
-      },
-      h(
-        "div",
-        { style: "display:flex;align-items:center;gap:8px;" },
-        dot(vscodeDef?.color ?? "#007ACC", 6),
-        h("span", { style: "font-size:12px;font-weight:500;" }, "VS Code"),
-      ),
-      h(
-        "span",
-        {
-          style:
-            "font-size:10px;color:rgba(255,255,255,0.45);background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:4px;",
-        },
-        tl("Workspace"),
-      ),
-    );
-
-    const githubDef = pillDefinition("integration_github");
-    const githubConnected = State.integrations.integration_github?.configured ?? false;
-    const githubRow = h(
-      "div",
-      {
-        style:
-          "display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);",
-      },
-      h(
-        "div",
-        { style: "display:flex;align-items:center;gap:8px;" },
-        dot(githubDef?.color ?? "#F4505E", 6),
-        h("span", { style: "font-size:12px;font-weight:500;" }, "GitHub"),
-      ),
-      h(
-        "span",
-        {
-          style:
-            "font-size:10px;color:rgba(255,255,255,0.45);background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:4px;",
-        },
-        githubConnected ? tl("Connected") : tl("Not connected"),
-      ),
-    );
-
-    // Section 2: Sound
+    // Section 1: Sound
     const soundTitle = h("div", {
       style:
         "font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:rgba(255,255,255,0.45);margin-top:10px;margin-bottom:6px;",
@@ -637,9 +582,6 @@ export class Island {
 
     this.settingsPanelEl.append(
       header,
-      pillsTitle,
-      vscodeRow,
-      githubRow,
       soundTitle,
       soundRow,
       volumeRow,
@@ -722,28 +664,10 @@ export class Island {
       setFocus: (id) => {
         State.setFocus(id);
         Sound.play("blip");
-        if (id === "integration_vscode") {
-          void Bridge.openInVSCode(null);
-          return;
-        }
-        if (id === "integration_github" && !State.integrations.integration_github?.configured) {
-          void Bridge.accountAuth("github").catch((err) => {
-            void Bridge.log(`github auth failed: ${String(err)}`);
-          });
-        }
       },
       openTerminal: () => {},
-      openTarget: () => {
-        const task = State.focusTask;
-        if (!task) return;
-        const urls: Record<string, string> = {
-          integration_github: "https://github.com/pulls",
-        };
-        if (urls[task.id]) void Bridge.openUrl(urls[task.id]);
-      },
-      openUrl: (url) => {
-        if (url) void Bridge.openUrl(url);
-      },
+      openTarget: () => {},
+      openUrl: () => {},
       decide: () => {},
       answer: () => {},
       answerInTerminal: () => {},
@@ -1018,9 +942,7 @@ export class Island {
     this.desktop.flyOutOrHome();
   }
 
-  viewCommand(command: ViewCommand) {
-    this.views.get(State.view)?.command?.(command);
-  }
+  viewCommand(_command: ViewCommand) {}
 
   private targetSize(): { w: number; h: number; r: number } {
     let { w, h } = islandSize(State.mode, State.view, State.chatHistory.length);

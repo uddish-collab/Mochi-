@@ -1,22 +1,18 @@
 // Mochi for Windows — app wiring and the commands the island calls.
 
 mod desktop;
-mod github;
 mod i18n;
-mod integrations;
 mod island;
 mod log;
 mod platform;
 #[cfg(target_os = "linux")]
 mod portal;
-mod secrets;
 mod settings;
 mod shortcuts;
 mod sounds;
 mod tray;
 mod visibility;
 
-use std::process::Command;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
@@ -78,7 +74,6 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
         island::apply_geometry(&app, &settings.screen, collapsed);
     }
-    integrations::settings_saved(&app, &settings.active_integrations);
     if shortcuts_changed {
         shortcuts::apply(&app, &settings.shortcuts);
         // Applying the stored shortcuts may have let go of the visibility one.
@@ -165,192 +160,8 @@ fn list_monitors(app: AppHandle) -> Vec<island::MonitorChoice> {
 }
 
 #[tauri::command]
-fn open_url(url: String) {
-    if !(url.starts_with("http://") || url.starts_with("https://")) {
-        return;
-    }
-    platform::open_url(&url);
-}
-
-/// "Open terminal" opens the working folder in VS Code when `code` is on PATH,
-/// and falls back to the file manager otherwise.
-#[tauri::command]
-fn open_in_vscode(path: Option<String>) -> bool {
-    // No shell anywhere near this. The path is a project folder chosen by
-    // whoever is using Claude Code, and a shell would happily read `&`, `^`, `%`
-    // or `$` in a folder name as syntax. Finding the launcher ourselves and
-    // handing the path over as a separate argument keeps it a path.
-    let path = path.filter(|p| !p.is_empty());
-    // It arrives in a hook payload: only an existing folder, given by its full
-    // path, goes any further. `code` would read `--something` as an option, and
-    // xdg-open would launch a file with whatever handles its type.
-    if let Some(p) = path.as_deref() {
-        let p = std::path::Path::new(p);
-        if !(p.is_absolute() && p.is_dir()) {
-            return false;
-        }
-    }
-    if let Some(code) = platform::find_on_path("code") {
-        let mut cmd = Command::new(code);
-        if let Some(p) = path.as_deref() {
-            cmd.arg(p);
-        }
-        if platform::no_console(&mut cmd).spawn().is_ok() {
-            return true;
-        }
-    }
-    if let Some(p) = path.as_deref() {
-        platform::reveal_folder(p);
-    }
-    false
-}
-
-#[tauri::command]
 fn quit_app(app: AppHandle) {
     app.exit(0);
-}
-
-/// Tray → Pause. Paused means paused: the pollers stop talking to the network,
-/// not just the island stopping showing things.
-#[tauri::command]
-fn set_paused(paused: bool) {
-    integrations::set_paused(paused);
-}
-
-// ── GitHub auth & refresh ─────────────────────────────────────────────────────
-
-/// Opens the provider's official CLI so the user can switch its signed-in account.
-#[tauri::command]
-fn github_auth_accounts() -> integrations::GitHubAuthAccounts {
-    integrations::github_auth_accounts()
-}
-
-fn valid_github_login(login: &str) -> bool {
-    !login.is_empty() && login.len() <= 39
-        && login.bytes().all(|ch| ch.is_ascii_alphanumeric() || ch == b'-')
-        && !login.starts_with('-') && !login.ends_with('-')
-}
-
-fn github_auth_cli_args(provider: &str, account: Option<&str>) -> Result<(&'static str, Vec<String>), String> {
-    let (action, args): (&str, Vec<&str>) = match provider {
-        "github" | "github_add" => ("add", vec!["auth", "login", "--hostname", "github.com"]),
-        "github_switch" => {
-            let login = account.ok_or_else(|| "Choose the GitHub account to switch to.".to_string())?;
-            if !valid_github_login(login) { return Err("The selected GitHub username is invalid. Refresh the account list and try again.".into()); }
-            ("switch", vec!["auth", "switch", "--hostname", "github.com", "--user", login])
-        }
-        "github_logout" => {
-            let login = account.ok_or_else(|| "Choose the GitHub account to disconnect.".to_string())?;
-            if !valid_github_login(login) { return Err("The selected GitHub username is invalid. Refresh the account list and try again.".into()); }
-            ("logout", vec!["auth", "logout", "--hostname", "github.com", "--user", login])
-        }
-        _ => return Err("Unknown GitHub account action.".into()),
-    };
-    Ok((action, args.into_iter().map(str::to_owned).collect()))
-}
-
-#[cfg(windows)]
-const GITHUB_AUTH_CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
-
-#[cfg(windows)]
-fn github_auth_process(gh: &std::path::Path, wt: Option<&std::path::Path>, args: &[String]) -> Command {
-    use std::os::windows::process::CommandExt;
-    if let Some(wt) = wt {
-        let mut command = Command::new(wt);
-        command.args(["--wait", "-w", "new", "new-tab", "--title", "Mochi GitHub"]);
-        command.arg(gh).args(args);
-        command
-    } else {
-        let mut command = Command::new(gh);
-        command.args(args).creation_flags(GITHUB_AUTH_CREATE_NEW_CONSOLE);
-        command
-    }
-}
-
-#[cfg(windows)]
-fn launch_github_auth(app: AppHandle, provider: &str, requested_account: Option<&str>) -> Result<(), String> {
-    let (action, args) = github_auth_cli_args(provider, requested_account)?;
-    let auth = integrations::github_auth_accounts();
-    if !auth.cli_installed { return Err("GitHub CLI (gh) was not found on PATH. Install GitHub CLI, then restart Mochi.".into()); }
-    if action != "add" && !auth.accounts.iter().any(|account| Some(account.login.as_str()) == requested_account) {
-        return Err("That GitHub account is no longer authenticated. Refresh the account list and try again.".into());
-    }
-    let gh = platform::find_on_path("gh").ok_or_else(|| "GitHub CLI (gh) was not found on PATH. Install GitHub CLI, then restart Mochi.".to_string())?;
-    let wt = platform::find_on_path("wt");
-    // --wait keeps a process handle until the user closes the terminal tab,
-    // allowing Mochi to refresh auth state after an interactive CLI session.
-    let mut command = github_auth_process(&gh, wt.as_deref(), &args);
-    command.env_remove("GH_TOKEN").env_remove("GITHUB_TOKEN");
-    for key in ["GEMINI_API_KEY", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "OPENAI_API_KEY", "CODEX_API_KEY"] {
-        command.env_remove(key);
-    }
-    let mut child = command.spawn().map_err(|error| format!("Could not launch GitHub CLI in a visible terminal: {error}"))?;
-    std::thread::spawn(move || {
-        let status = child.wait();
-        let (mut success, exit_code) = match status { Ok(status) => (status.success(), status.code()), Err(_) => (false, None) };
-        let mut error = None;
-        if success && action == "logout" {
-            if let Err(credential_error) = secrets::clear("github-token") {
-                error = Some(format!("The GitHub CLI disconnected the account, but Mochi could not clear its older saved credential: {credential_error}"));
-                success = false;
-            }
-        }
-        if success { integrations::github_token_changed(&app); }
-        let _ = app.emit_to(island::WINDOW_LABEL, "github-auth-result", serde_json::json!({
-            "action": action, "success": success, "exitCode": exit_code, "error": error
-        }));
-    });
-    Ok(())
-}
-#[tauri::command]
-fn account_auth(app: AppHandle, provider: String, account: Option<String>) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        if matches!(provider.as_str(), "github" | "github_add" | "github_switch" | "github_logout") {
-            return launch_github_auth(app, &provider, account.as_deref());
-        }
-        let binary = match provider.as_str() {
-            
-            // `&` runs the login flow even when there was no previous account
-            // to log out (cmd.exe's `&&` would stop at that first failure).
-            "claude_account" => "claude auth logout & claude auth login",
-            
-            _ => return Err("This account is connected through its own desktop app or browser.".into()),
-        };
-        let executable = match provider.as_str() {
-            
-            "claude_account" => "claude",
-            
-            _ => unreachable!(),
-        };
-        if platform::find_on_path(executable).is_none() {
-            return Err(format!("{executable} is not installed. Install the official CLI before connecting this account."));
-        }
-        let mut command = Command::new("cmd.exe");
-        command.args(["/K", binary]);
-        command.creation_flags(0x00000010); // CREATE_NEW_CONSOLE
-        for key in ["GEMINI_API_KEY", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "OPENAI_API_KEY", "CODEX_API_KEY"] {
-            command.env_remove(key);
-        }
-        command.spawn().map(|_| ()).map_err(|e| {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                format!("{} is not installed. Install the official CLI first.", binary)
-            } else { format!("Could not open {binary}: {e}") }
-        })
-    }
-    #[cfg(not(windows))]
-    { let _ = (app, provider, account); Err("Account sign-in from Mochi is currently supported on Windows only.".into()) }
-}
-
-#[tauri::command]
-fn github_refresh(section: String) {
-    integrations::github_refresh_if_stale(&section);
-}
-
-#[tauri::command]
-async fn github_refresh_now(app: AppHandle) {
-    integrations::github_refresh_now(&app).await;
 }
 
 /// Lets the island write to the same log as the Rust side.
@@ -486,16 +297,9 @@ pub fn run() {
             focus_window,
             reposition,
             list_monitors,
-            open_url,
-            open_in_vscode,
             quit_app,
             log_line,
-            github_auth_accounts,
-            account_auth,
-            github_refresh,
-            github_refresh_now,
             open_settings_window,
-            set_paused,
             shortcuts_status,
             shortcuts_suspend,
             desktop::desktop_mochi_info,
@@ -563,7 +367,6 @@ pub fn run() {
             island::spawn_cursor_poll(handle.clone(), gate.clone());
 
             log::line(format!("--- Mochi {} started ---", env!("CARGO_PKG_VERSION")));
-            integrations::start(handle.clone());
             shortcuts::apply(&handle, &loaded.shortcuts);
             // After the other shortcuts, so applying them can't undo ours.
             visibility::register(&handle);
@@ -578,41 +381,4 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running Mochi");
-}
-
-#[cfg(test)]
-mod tests {
-    use super::github_auth_cli_args;
-    #[cfg(windows)]
-    use super::{github_auth_process, GITHUB_AUTH_CREATE_NEW_CONSOLE};
-
-    #[test]
-    fn github_account_actions_use_explicit_safe_cli_arguments() {
-        assert_eq!(github_auth_cli_args("github_add", None).unwrap(), ("add", vec!["auth", "login", "--hostname", "github.com"].into_iter().map(str::to_owned).collect()));
-        assert_eq!(github_auth_cli_args("github_switch", Some("octo-user")).unwrap(), ("switch", vec!["auth", "switch", "--hostname", "github.com", "--user", "octo-user"].into_iter().map(str::to_owned).collect()));
-        assert_eq!(github_auth_cli_args("github_logout", Some("octo-user")).unwrap(), ("logout", vec!["auth", "logout", "--hostname", "github.com", "--user", "octo-user"].into_iter().map(str::to_owned).collect()));
-        assert!(github_auth_cli_args("github_switch", None).is_err());
-        assert!(github_auth_cli_args("github_logout", Some("octo & whoami")).is_err());
-        assert!(github_auth_cli_args("claude_account", None).is_err());
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn github_auth_uses_a_visible_interactive_windows_console() {
-        assert_eq!(GITHUB_AUTH_CREATE_NEW_CONSOLE, 0x10);
-        let (_, args) = github_auth_cli_args("github_add", None).unwrap();
-        let gh = std::path::Path::new(r"C:\Program Files\GitHub CLI\gh.exe");
-        let wt = std::path::Path::new(r"C:\Program Files\Windows Terminal\wt.exe");
-        let terminal = github_auth_process(gh, Some(wt), &args);
-        let terminal_args: Vec<String> = terminal.get_args().map(|arg| arg.to_string_lossy().into_owned()).collect();
-        assert_eq!(terminal.get_program(), wt.as_os_str());
-        assert_eq!(&terminal_args[..6], ["--wait", "-w", "new", "new-tab", "--title", "Mochi GitHub"]);
-        assert_eq!(terminal_args[6], gh.to_string_lossy());
-        assert_eq!(&terminal_args[7..], args.iter().map(String::as_str).collect::<Vec<_>>());
-
-        let fallback = github_auth_process(gh, None, &args);
-        let fallback_args: Vec<String> = fallback.get_args().map(|arg| arg.to_string_lossy().into_owned()).collect();
-        assert_eq!(fallback.get_program(), gh.as_os_str());
-        assert_eq!(fallback_args, args);
-    }
 }

@@ -9,7 +9,7 @@
 
 import { Bridge, onEvent } from "../core/bridge";
 import type { BotEmoteName, IslandViewName } from "../core/layout";
-import { cyclePill, islandKeyAction, navigate, pillByNumber, type IslandKeyAction } from "../core/shortcuts";
+import { islandKeyAction, type IslandKeyAction } from "../core/shortcuts";
 import { Sound } from "../core/sound";
 import { State } from "../core/state";
 
@@ -28,21 +28,10 @@ export interface ShortcutHost {
   canLeaveIsland(): boolean;
   /** Mochi out to the desktop, or home (DesktopMochiController.flyOutOrHome). */
   flyOutOrHome(): void;
-  /** Hands Ctrl+O to the view on screen. */
   viewCommand(command: ViewCommand): void;
 }
 
-/** What the open view is asked to do: open the highlighted item. */
-export type ViewCommand = "openSelection";
-
-function focusPill(host: ShortcutHost, id: string | null, open: boolean) {
-  if (!id) return;
-  State.setFocus(id);
-  State.cardSelection = null;
-  Sound.play("blip");
-  if (open) host.alert("overview");
-  else host.setView("overview");
-}
+export type ViewCommand = never;
 
 /** A global shortcut was pressed. `resume` lifts Pause, as the tray's Open does. */
 export function runGlobalShortcut(host: ShortcutHost, action: string, resume: () => void) {
@@ -55,16 +44,6 @@ export function runGlobalShortcut(host: ShortcutHost, action: string, resume: ()
         host.alert(State.defaultView());
         host.takeKeyboard();
       }
-      break;
-
-    case "nextPill":
-    case "prevPill":
-      resume();
-      focusPill(
-        host,
-        cyclePill(State.tasks.map((t) => t.id), State.focusTask?.id ?? null, action === "nextPill" ? 1 : -1),
-        true,
-      );
       break;
 
     case "muteToggle": {
@@ -99,24 +78,7 @@ export function runGlobalShortcut(host: ShortcutHost, action: string, resume: ()
 
 /** A key the island acts on while it has the keyboard. */
 export function runIslandKey(host: ShortcutHost, action: IslandKeyAction) {
-  const ids = State.tasks.map((t) => t.id);
   switch (action.kind) {
-    case "cycle":
-      focusPill(host, cyclePill(ids, State.focusTask?.id ?? null, action.delta), false);
-      break;
-    case "pill":
-      focusPill(host, pillByNumber(ids, action.number), false);
-      break;
-    case "list":
-      // Only a card with a list counts its items: the GitHub lists, as on the Mac.
-      if (State.view !== "overview" || State.cardItemCount <= 0) return;
-      State.cardSelection = navigate(State.cardSelection, action.delta, State.cardItemCount);
-      State.notify();
-      break;
-    case "openSelection":
-      if (State.cardSelection == null) return;
-      host.viewCommand("openSelection");
-      break;
     case "settings":
       void Bridge.openSettingsWindow();
       break;
