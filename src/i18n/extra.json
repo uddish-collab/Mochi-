@@ -1,621 +1,115 @@
 {
- "_about": "Windows-only translations keyed by English text. See src/i18n/i18n.ts.",
- "strings": {
-  "Auto (seasons)": {
-   "zh-Hans": "自动（随季节）",
-   "hi": "ऑटो (मौसम के अनुसार)",
-   "es": "Auto (estaciones)",
-   "ar": "تلقائي (حسب المواسم)",
-   "fr": "Auto (saisons)",
-   "bn": "অটো (ঋতু অনুযায়ী)",
-   "pt-BR": "Auto (estações)",
-   "ru": "Авто (по сезону)",
-   "id": "Otomatis (musim)"
-  },
-  "Auto · follows the seasons (now: {outfit})": {
-   "zh-Hans": "自动 · 随季节变化（当前：{outfit}）",
-   "hi": "ऑटो · मौसम के साथ बदलता है (अभी: {outfit})",
-   "es": "Auto · sigue las estaciones (ahora: {outfit})",
-   "ar": "تلقائي · يتبع المواسم (الآن: {outfit})",
-   "fr": "Auto · suit les saisons (en ce moment : {outfit})",
-   "bn": "অটো · ঋতু অনুযায়ী বদলায় (এখন: {outfit})",
-   "pt-BR": "Auto · acompanha as estações (agora: {outfit})",
-   "ru": "Авто · по сезону (сейчас: {outfit})",
-   "id": "Otomatis · mengikuti musim (sekarang: {outfit})"
-  },
-  "Auto · {outfit}": {
-   "zh-Hans": "自动 · {outfit}",
-   "hi": "ऑटो · {outfit}",
-   "es": "Auto · {outfit}",
-   "ar": "تلقائي · {outfit}",
-   "fr": "Auto · {outfit}",
-   "bn": "অটো · {outfit}",
-   "pt-BR": "Auto · {outfit}",
-   "ru": "Авто · {outfit}",
-   "id": "Otomatis · {outfit}"
-  },
-  "Auto-close": {
-   "zh-Hans": "自动关闭",
-   "hi": "अपने आप बंद",
-   "es": "Cierre automático",
-   "ar": "الإغلاق التلقائي",
-   "fr": "Fermeture auto",
-   "bn": "স্বয়ংক্রিয় বন্ধ",
-   "pt-BR": "Fechar sozinho",
-   "ru": "Автозакрытие",
-   "id": "Tutup otomatis"
-  },
-  "Beanie": {
-   "zh-Hans": "毛线帽",
-   "hi": "ऊनी टोपी",
-   "es": "Gorro de lana",
-   "ar": "قبعة صوفية",
-   "fr": "Bonnet",
-   "bn": "উলের টুপি",
-   "pt-BR": "Gorro",
-   "ru": "Шапка",
-   "id": "Kupluk"
-  },
-  "Bow": {
-   "zh-Hans": "蝴蝶结",
-   "hi": "बो",
-   "es": "Lazo",
-   "ar": "فيونكة",
-   "fr": "Nœud",
-   "bn": "বো",
-   "pt-BR": "Laço",
-   "ru": "Бантик",
-   "id": "Pita"
-  },
-  "Bunny ears": {
-   "zh-Hans": "兔耳朵",
-   "hi": "खरगोश के कान",
-   "es": "Orejas de conejo",
-   "ar": "أذنا أرنب",
-   "fr": "Oreilles de lapin",
-   "bn": "খরগোশের কান",
-   "pt-BR": "Orelhas de coelho",
-   "ru": "Заячьи ушки",
-   "id": "Telinga kelinci"
-  },
-  "Close the island": {
-   "zh-Hans": "关闭岛",
-   "hi": "आइलैंड बंद करें",
-   "es": "Cerrar la isla",
-   "ar": "إغلاق الشريط",
-   "fr": "Fermer l'île",
-   "bn": "আইল্যান্ড বন্ধ করুন",
-   "pt-BR": "Fechar a ilha",
-   "ru": "Закрыть остров",
-   "id": "Tutup pulau"
-  },
-  "Crown": {
-   "zh-Hans": "王冠",
-   "hi": "मुकुट",
-   "es": "Corona",
-   "ar": "تاج",
-   "fr": "Couronne",
-   "bn": "মুকুট",
-   "pt-BR": "Coroa",
-   "ru": "Корона",
-   "id": "Mahkota"
-  },
-  "Display under the cursor": {
-   "zh-Hans": "光标所在的显示器",
-   "hi": "कर्सर वाला डिस्प्ले",
-   "es": "Pantalla bajo el cursor",
-   "ar": "الشاشة التي عليها المؤشر",
-   "fr": "Écran sous le curseur",
-   "bn": "কার্সর যে ডিসপ্লেতে আছে",
-   "pt-BR": "Tela sob o cursor",
-   "ru": "Дисплей под курсором",
-   "id": "Layar di bawah kursor"
-  },
-  "From anywhere": {
-   "zh-Hans": "全局",
-   "hi": "कहीं से भी",
-   "es": "Desde cualquier lugar",
-   "ar": "من أي مكان",
-   "fr": "De partout",
-   "bn": "যেকোনো জায়গা থেকে",
-   "pt-BR": "De qualquer lugar",
-   "ru": "Отовсюду",
-   "id": "Dari mana saja"
-  },
-  "Hold Ctrl, Alt or the Windows key with it.": {
-   "zh-Hans": "同时按住 Ctrl、Alt 或 Windows 键。",
-   "hi": "इसके साथ Ctrl, Alt या Windows कुंजी दबाए रखें।",
-   "es": "Mantén pulsada Ctrl, Alt o la tecla Windows a la vez.",
-   "ar": "اضغط معه باستمرار على Ctrl أو Alt أو مفتاح Windows.",
-   "fr": "Maintiens Ctrl, Alt ou la touche Windows en même temps.",
-   "bn": "সঙ্গে Ctrl, Alt বা Windows কী চেপে ধরুন।",
-   "pt-BR": "Segure Ctrl, Alt ou a tecla Windows junto.",
-   "ru": "Удерживайте вместе с ней Ctrl, Alt или клавишу Windows.",
-   "id": "Tahan Ctrl, Alt, atau tombol Windows bersamaan."
-  },
-  "In the open island": {
-   "zh-Hans": "在打开的岛中",
-   "hi": "खुले आइलैंड में",
-   "es": "En la isla abierta",
-   "ar": "في الشريط المفتوح",
-   "fr": "Dans l'île ouverte",
-   "bn": "খোলা আইল্যান্ডে",
-   "pt-BR": "Na ilha aberta",
-   "ru": "В открытом острове",
-   "id": "Di pulau yang terbuka"
-  },
-  "In use by another app": {
-   "zh-Hans": "已被其他应用占用",
-   "hi": "किसी दूसरे ऐप द्वारा उपयोग में",
-   "es": "En uso por otra app",
-   "ar": "مستخدم من تطبيق آخر",
-   "fr": "Utilisé par une autre app",
-   "bn": "অন্য অ্যাপ ব্যবহার করছে",
-   "pt-BR": "Em uso por outro app",
-   "ru": "Занято другим приложением",
-   "id": "Dipakai aplikasi lain"
-  },
-  "Island lives on": {
-   "zh-Hans": "岛所在位置",
-   "hi": "आइलैंड कहाँ रहे",
-   "es": "La isla vive en",
-   "ar": "مكان الشريط",
-   "fr": "L'île vit sur",
-   "bn": "আইল্যান্ড থাকবে",
-   "pt-BR": "A ilha fica na",
-   "ru": "Остров на",
-   "id": "Pulau berada di"
-  },
-  "Keep the island open": {
-   "zh-Hans": "保持岛打开",
-   "hi": "आइलैंड खुला रखें",
-   "es": "Mantener la isla abierta",
-   "ar": "إبقاء الشريط مفتوحًا",
-   "fr": "Garder l'île ouverte",
-   "bn": "আইল্যান্ড খোলা রাখুন",
-   "pt-BR": "Manter a ilha aberta",
-   "ru": "Оставить остров открытым",
-   "id": "Biarkan pulau tetap terbuka"
-  },
-  "Launch at startup": {
-   "zh-Hans": "开机时启动",
-   "hi": "स्टार्टअप पर शुरू करें",
-   "es": "Abrir al iniciar sesión",
-   "ar": "التشغيل عند بدء التشغيل",
-   "fr": "Lancer au démarrage",
-   "bn": "স্টার্টআপে চালু করুন",
-   "pt-BR": "Abrir ao iniciar",
-   "ru": "Запуск при старте системы",
-   "id": "Jalankan saat startup"
-  },
-  "Main display": {
-   "zh-Hans": "主显示器",
-   "hi": "मुख्य डिस्प्ले",
-   "es": "Pantalla principal",
-   "ar": "الشاشة الرئيسية",
-   "fr": "Écran principal",
-   "bn": "প্রধান ডিসপ্লে",
-   "pt-BR": "Tela principal",
-   "ru": "Основной дисплей",
-   "id": "Layar utama"
-  },
-  "Mute or unmute Momo": {
-   "zh-Hans": "静音或取消静音 Momo",
-   "hi": "Momo को म्यूट या अनम्यूट करें",
-   "es": "Silenciar o activar a Momo",
-   "ar": "كتم صوت Momo أو إلغاء كتمه",
-   "fr": "Couper ou remettre le son de Momo",
-   "bn": "Momo-কে মিউট বা আনমিউট করুন",
-   "pt-BR": "Silenciar ou ativar o som do Momo",
-   "ru": "Выключить или включить звук Momo",
-   "id": "Bisukan atau bunyikan Momo"
-  },
-  "No display server was found, so global shortcuts are off.": {
-   "zh-Hans": "未找到显示服务器，因此全局快捷键已关闭。",
-   "hi": "कोई डिस्प्ले सर्वर नहीं मिला, इसलिए ग्लोबल शॉर्टकट बंद हैं।",
-   "es": "No se encontró ningún servidor gráfico, así que los atajos globales están desactivados.",
-   "ar": "لم يُعثر على خادم عرض، لذا الاختصارات العامة معطّلة.",
-   "fr": "Aucun serveur d'affichage trouvé, les raccourcis globaux sont donc désactivés.",
-   "bn": "কোনো ডিসপ্লে সার্ভার পাওয়া যায়নি, তাই গ্লোবাল শর্টকাট বন্ধ।",
-   "pt-BR": "Nenhum servidor gráfico foi encontrado, então os atalhos globais estão desativados.",
-   "ru": "Дисплейный сервер не найден, поэтому глобальные сочетания отключены.",
-   "id": "Server tampilan tidak ditemukan, jadi pintasan global dimatikan."
-  },
-  "No telemetry. Network requests only go to the services you configure yourself.": {
-   "zh-Hans": "没有遥测。网络请求只会发往你自己配置的服务。",
-   "hi": "कोई टेलीमेट्री नहीं। नेटवर्क अनुरोध केवल उन्हीं सेवाओं को जाते हैं जिन्हें आप खुद सेट करते हैं।",
-   "es": "Sin telemetría. Las solicitudes de red solo van a los servicios que configuras tú.",
-   "ar": "لا قياس عن بُعد. تذهب طلبات الشبكة فقط إلى الخدمات التي تضبطها بنفسك.",
-   "fr": "Aucune télémétrie. Les requêtes réseau ne vont qu'aux services que tu configures toi-même.",
-   "bn": "কোনো টেলিমেট্রি নেই। নেটওয়ার্ক অনুরোধ শুধু আপনার নিজের সেট করা পরিষেবাগুলোতেই যায়।",
-   "pt-BR": "Sem telemetria. As requisições de rede só vão para os serviços que você mesmo configura.",
-   "ru": "Никакой телеметрии. Сетевые запросы идут только к сервисам, которые вы настроили сами.",
-   "id": "Tanpa telemetri. Permintaan jaringan hanya ke layanan yang Anda atur sendiri."
-  },
-  "None": {
-   "zh-Hans": "无",
-   "hi": "कोई नहीं",
-   "es": "Ninguno",
-   "ar": "لا شيء",
-   "fr": "Aucun",
-   "bn": "কিছু না",
-   "pt-BR": "Nenhum",
-   "ru": "Нет",
-   "id": "Tidak ada"
-  },
-  "Not a valid shortcut": {
-   "zh-Hans": "无效的快捷键",
-   "hi": "मान्य शॉर्टकट नहीं",
-   "es": "No es un atajo válido",
-   "ar": "ليس اختصارًا صالحًا",
-   "fr": "Raccourci non valide",
-   "bn": "বৈধ শর্টকাট নয়",
-   "pt-BR": "Atalho inválido",
-   "ru": "Недопустимое сочетание",
-   "id": "Pintasan tidak valid"
-  },
-  "Not available": {
-   "zh-Hans": "不可用",
-   "hi": "उपलब्ध नहीं",
-   "es": "No disponible",
-   "ar": "غير متاح",
-   "fr": "Indisponible",
-   "bn": "উপলব্ধ নয়",
-   "pt-BR": "Indisponível",
-   "ru": "Недоступно",
-   "id": "Tidak tersedia"
-  },
-  "Open Settings": {
-   "zh-Hans": "打开设置",
-   "hi": "सेटिंग्स खोलें",
-   "es": "Abrir Configuración",
-   "ar": "فتح الإعدادات",
-   "fr": "Ouvrir les réglages",
-   "bn": "সেটিংস খুলুন",
-   "pt-BR": "Abrir Configurações",
-   "ru": "Открыть настройки",
-   "id": "Buka Pengaturan"
-  },
-  "Open or close the island": {
-   "zh-Hans": "打开或关闭岛",
-   "hi": "आइलैंड खोलें या बंद करें",
-   "es": "Abrir o cerrar la isla",
-   "ar": "فتح الشريط أو إغلاقه",
-   "fr": "Ouvrir ou fermer l'île",
-   "bn": "আইল্যান্ড খুলুন বা বন্ধ করুন",
-   "pt-BR": "Abrir ou fechar a ilha",
-   "ru": "Открыть или закрыть остров",
-   "id": "Buka atau tutup pulau"
-  },
-  "Open the wardrobe": {
-   "zh-Hans": "打开衣橱",
-   "hi": "अलमारी खोलें",
-   "es": "Abrir el guardarropa",
-   "ar": "فتح خزانة الملابس",
-   "fr": "Ouvrir la garde-robe",
-   "bn": "পোশাক ঘর খুলুন",
-   "pt-BR": "Abrir o guarda-roupa",
-   "ru": "Открыть гардероб",
-   "id": "Buka lemari"
-  },
-  "Party hat": {
-   "zh-Hans": "派对帽",
-   "hi": "पार्टी टोपी",
-   "es": "Gorro de fiesta",
-   "ar": "قبعة الحفلة",
-   "fr": "Chapeau de fête",
-   "bn": "পার্টি টুপি",
-   "pt-BR": "Chapéu de festa",
-   "ru": "Праздничный колпак",
-   "id": "Topi pesta"
-  },
-  "Press keys…": {
-   "zh-Hans": "请按键…",
-   "hi": "कुंजियाँ दबाएँ…",
-   "es": "Pulsa las teclas…",
-   "ar": "اضغط المفاتيح…",
-   "fr": "Appuie sur les touches…",
-   "bn": "কী চাপুন…",
-   "pt-BR": "Pressione as teclas…",
-   "ru": "Нажмите клавиши…",
-   "id": "Tekan tombol…"
-  },
-  "Pumpkin": {
-   "zh-Hans": "南瓜",
-   "hi": "कद्दू",
-   "es": "Calabaza",
-   "ar": "يقطينة",
-   "fr": "Citrouille",
-   "bn": "কুমড়া",
-   "pt-BR": "Abóbora",
-   "ru": "Тыква",
-   "id": "Labu"
-  },
-  "Reset to defaults": {
-   "zh-Hans": "恢复默认",
-   "hi": "डिफ़ॉल्ट पर रीसेट करें",
-   "es": "Restablecer valores predeterminados",
-   "ar": "استعادة الإعدادات الافتراضية",
-   "fr": "Rétablir les valeurs par défaut",
-   "bn": "ডিফল্টে ফেরান",
-   "pt-BR": "Restaurar padrões",
-   "ru": "Сбросить по умолчанию",
-   "id": "Kembalikan ke bawaan"
-  },
-  "Round glasses": {
-   "zh-Hans": "圆框眼镜",
-   "hi": "गोल चश्मा",
-   "es": "Gafas redondas",
-   "ar": "نظارة دائرية",
-   "fr": "Lunettes rondes",
-   "bn": "গোল চশমা",
-   "pt-BR": "Óculos redondos",
-   "ru": "Круглые очки",
-   "id": "Kacamata bulat"
-  },
-  "Santa hat": {
-   "zh-Hans": "圣诞帽",
-   "hi": "सांता टोपी",
-   "es": "Gorro de Papá Noel",
-   "ar": "قبعة بابا نويل",
-   "fr": "Bonnet de Père Noël",
-   "bn": "সান্তা টুপি",
-   "pt-BR": "Gorro de Papai Noel",
-   "ru": "Шапка Санты",
-   "id": "Topi Sinterklas"
-  },
-  "Scarf": {
-   "zh-Hans": "围巾",
-   "hi": "मफ़लर",
-   "es": "Bufanda",
-   "ar": "وشاح",
-   "fr": "Écharpe",
-   "bn": "মাফলার",
-   "pt-BR": "Cachecol",
-   "ru": "Шарф",
-   "id": "Syal"
-  },
-  "Send Momo to the desktop": {
-   "zh-Hans": "把 Momo 送到桌面",
-   "hi": "Momo को डेस्कटॉप पर भेजें",
-   "es": "Enviar a Momo al escritorio",
-   "ar": "إرسال Momo إلى سطح المكتب",
-   "fr": "Envoyer Momo sur le bureau",
-   "bn": "Momo-কে ডেস্কটপে পাঠান",
-   "pt-BR": "Enviar o Momo para a área de trabalho",
-   "ru": "Отправить Momo на рабочий стол",
-   "id": "Kirim Momo ke desktop"
-  },
-  "Settings": {
-   "zh-Hans": "设置",
-   "hi": "सेटिंग्स",
-   "es": "Configuración",
-   "ar": "الإعدادات",
-   "fr": "Réglages",
-   "bn": "সেটিংস",
-   "pt-BR": "Configurações",
-   "ru": "Настройки",
-   "id": "Pengaturan"
-  },
-  "Sunglasses": {
-   "zh-Hans": "墨镜",
-   "hi": "धूप का चश्मा",
-   "es": "Gafas de sol",
-   "ar": "نظارة شمسية",
-   "fr": "Lunettes de soleil",
-   "bn": "সানগ্লাস",
-   "pt-BR": "Óculos de sol",
-   "ru": "Солнечные очки",
-   "id": "Kacamata hitam"
-  },
-  "That key can't be used in a shortcut.": {
-   "zh-Hans": "这个键不能用于快捷键。",
-   "hi": "उस कुंजी का शॉर्टकट में उपयोग नहीं हो सकता।",
-   "es": "Esa tecla no se puede usar en un atajo.",
-   "ar": "لا يمكن استخدام هذا المفتاح في اختصار.",
-   "fr": "Cette touche ne peut pas servir dans un raccourci.",
-   "bn": "সেই কী শর্টকাটে ব্যবহার করা যায় না।",
-   "pt-BR": "Essa tecla não pode ser usada num atalho.",
-   "ru": "Эту клавишу нельзя использовать в сочетании.",
-   "id": "Tombol itu tidak dapat dipakai dalam pintasan."
-  },
-  "Types “{char}”": {
-   "zh-Hans": "输入“{char}”",
-   "hi": "“{char}” टाइप करता है",
-   "es": "Escribe «{char}»",
-   "ar": "يكتب «{char}»",
-   "fr": "Tape « {char} »",
-   "bn": "“{char}” টাইপ করে",
-   "pt-BR": "Digita “{char}”",
-   "ru": "Вводит «{char}»",
-   "id": "Mengetik “{char}”"
-  },
-  "Used twice": {
-   "zh-Hans": "重复使用",
-   "hi": "दो बार उपयोग",
-   "es": "Usado dos veces",
-   "ar": "مستخدم مرتين",
-   "fr": "Utilisé deux fois",
-   "bn": "দুবার ব্যবহৃত",
-   "pt-BR": "Usado duas vezes",
-   "ru": "Используется дважды",
-   "id": "Dipakai dua kali"
-  },
-  "Wardrobe…": {
-   "zh-Hans": "衣橱…",
-   "hi": "अलमारी…",
-   "es": "Guardarropa…",
-   "ar": "خزانة الملابس…",
-   "fr": "Garde-robe…",
-   "bn": "পোশাক ঘর…",
-   "pt-BR": "Guarda-roupa…",
-   "ru": "Гардероб…",
-   "id": "Lemari…"
-  },
-  "Witch hat": {
-   "zh-Hans": "女巫帽",
-   "hi": "चुड़ैल की टोपी",
-   "es": "Sombrero de bruja",
-   "ar": "قبعة ساحرة",
-   "fr": "Chapeau de sorcière",
-   "bn": "ডাইনির টুপি",
-   "pt-BR": "Chapéu de bruxa",
-   "ru": "Шляпа ведьмы",
-   "id": "Topi penyihir"
-  },
-  "Work from any app. Click a shortcut to change it, then press the new keys — Esc cancels, Backspace removes it.": {
-   "zh-Hans": "在任何应用中都可使用。点击某个快捷键即可修改，然后按下新的按键 — Esc 取消，Backspace 删除。",
-   "hi": "किसी भी ऐप से काम करते हैं। शॉर्टकट बदलने के लिए उस पर क्लिक करें, फिर नई कुंजियाँ दबाएँ — Esc रद्द करता है, Backspace उसे हटाता है।",
-   "es": "Funcionan desde cualquier app. Haz clic en un atajo para cambiarlo y pulsa las nuevas teclas — Esc cancela, Backspace lo quita.",
-   "ar": "تعمل من أي تطبيق. انقر على اختصار لتغييره، ثم اضغط المفاتيح الجديدة — Esc يلغي، وBackspace يزيله.",
-   "fr": "Ils marchent depuis n'importe quelle app. Clique sur un raccourci pour le changer, puis appuie sur les nouvelles touches — Esc annule, Backspace le retire.",
-   "bn": "যেকোনো অ্যাপ থেকে কাজ করে। বদলাতে একটি শর্টকাটে ক্লিক করুন, তারপর নতুন কী চাপুন — Esc বাতিল করে, Backspace সেটি সরায়।",
-   "pt-BR": "Funcionam em qualquer app. Clique num atalho para alterá-lo e pressione as novas teclas — Esc cancela, Backspace remove.",
-   "ru": "Работают из любого приложения. Нажмите на сочетание, чтобы изменить его, затем нажмите новые клавиши — Esc отменяет, Backspace удаляет.",
-   "id": "Berfungsi dari aplikasi apa pun. Klik pintasan untuk mengubahnya, lalu tekan tombol baru — Esc membatalkan, Backspace menghapusnya."
-  },
-  "Your Wayland desktop doesn't let apps listen for keys outside their own windows. Add the shortcuts in your system's keyboard settings instead, with these commands:": {
-   "zh-Hans": "你的 Wayland 桌面不允许应用监听自身窗口之外的按键。请改为在系统的键盘设置中添加快捷键，使用以下命令：",
-   "hi": "आपका Wayland डेस्कटॉप ऐप्स को उनकी अपनी विंडो के बाहर कुंजियाँ सुनने नहीं देता। इसके बजाय इन कमांड के साथ अपने सिस्टम की कीबोर्ड सेटिंग्स में शॉर्टकट जोड़ें:",
-   "es": "Tu escritorio Wayland no deja que las apps escuchen teclas fuera de sus propias ventanas. Añade los atajos en la configuración de teclado del sistema, con estos comandos:",
-   "ar": "لا يسمح سطح مكتب Wayland لديك للتطبيقات بالتقاط المفاتيح خارج نوافذها. أضف الاختصارات من إعدادات لوحة المفاتيح في نظامك بدلًا من ذلك، بهذه الأوامر:",
-   "fr": "Ton bureau Wayland ne laisse pas les apps écouter les touches en dehors de leurs propres fenêtres. Ajoute plutôt les raccourcis dans les réglages clavier de ton système, avec ces commandes :",
-   "bn": "আপনার Wayland ডেস্কটপ অ্যাপকে নিজের উইন্ডোর বাইরে কী শুনতে দেয় না। এর বদলে এই কমান্ডগুলো দিয়ে সিস্টেমের কিবোর্ড সেটিংসে শর্টকাট যোগ করুন:",
-   "pt-BR": "Seu desktop Wayland não deixa os apps ouvirem teclas fora das próprias janelas. Em vez disso, adicione os atalhos nas configurações de teclado do sistema, com estes comandos:",
-   "ru": "Ваш рабочий стол Wayland не позволяет приложениям слушать клавиши вне своих окон. Добавьте сочетания в настройках клавиатуры системы с такими командами:",
-   "id": "Desktop Wayland Anda tidak mengizinkan aplikasi mendengarkan tombol di luar jendelanya sendiri. Tambahkan pintasan di pengaturan keyboard sistem Anda, dengan perintah berikut:"
-  },
-  "Desktop: {keys}": {
-   "zh-Hans": "桌面：{keys}",
-   "hi": "डेस्कटॉप: {keys}",
-   "es": "Escritorio: {keys}",
-   "ar": "سطح المكتب: {keys}",
-   "fr": "Bureau : {keys}",
-   "bn": "ডেস্কটপ: {keys}",
-   "pt-BR": "Desktop: {keys}",
-   "ru": "Рабочий стол: {keys}",
-   "id": "Desktop: {keys}"
-  },
-  "Not set by your desktop": {
-   "zh-Hans": "桌面未设置",
-   "hi": "आपके डेस्कटॉप ने सेट नहीं किया",
-   "es": "Tu escritorio no lo activó",
-   "ar": "لم يضبطه سطح المكتب",
-   "fr": "Non activé par ton bureau",
-   "bn": "আপনার ডেস্কটপ সেট করেনি",
-   "pt-BR": "Não ativado pelo seu desktop",
-   "ru": "Не назначено рабочим столом",
-   "id": "Tidak diatur oleh desktop Anda"
-  },
-  "These shortcuts are registered with your desktop. It may ask you to confirm them or to pick other keys; when it says which keys it uses, they show next to each shortcut.": {
-   "zh-Hans": "这些快捷键已在你的桌面注册。桌面可能会请你确认，或选择其他按键；如果它告知所用的按键，会显示在每个快捷键旁边。",
-   "hi": "ये शॉर्टकट आपके डेस्कटॉप के साथ पंजीकृत हैं। वह आपसे इनकी पुष्टि करने या दूसरी कुंजियाँ चुनने को कह सकता है; जब वह बताता है कि कौन-सी कुंजियाँ इस्तेमाल होती हैं, तो वे हर शॉर्टकट के आगे दिखती हैं।",
-   "es": "Estos atajos están registrados en tu escritorio. Puede pedirte que los confirmes o que elijas otras teclas; cuando indica qué teclas usa, aparecen junto a cada atajo.",
-   "ar": "هذه الاختصارات مسجّلة لدى سطح المكتب. قد يطلب منك تأكيدها أو اختيار مفاتيح أخرى؛ وعندما يذكر المفاتيح التي يستخدمها، تظهر بجانب كل اختصار.",
-   "fr": "Ces raccourcis sont enregistrés auprès de ton bureau. Il peut te demander de les confirmer ou de choisir d'autres touches ; quand il indique les touches qu'il utilise, elles s'affichent à côté de chaque raccourci.",
-   "bn": "এই শর্টকাটগুলো আপনার ডেস্কটপে নিবন্ধিত। এটি আপনাকে সেগুলো নিশ্চিত করতে বা অন্য কী বেছে নিতে বলতে পারে; কোন কী ব্যবহার করছে তা জানালে সেগুলো প্রতিটি শর্টকাটের পাশে দেখা যায়।",
-   "pt-BR": "Estes atalhos estão registrados no seu desktop. Ele pode pedir que você os confirme ou escolha outras teclas; quando informa quais teclas usa, elas aparecem ao lado de cada atalho.",
-   "ru": "Эти сочетания зарегистрированы в вашем рабочем столе. Он может попросить подтвердить их или выбрать другие клавиши; если он сообщает, какие клавиши использует, они показаны рядом с каждым сочетанием.",
-   "id": "Pintasan ini terdaftar di desktop Anda. Desktop mungkin meminta Anda mengonfirmasinya atau memilih tombol lain; jika desktop menyebutkan tombol yang dipakainya, tombol itu tampil di samping setiap pintasan."
-  },
-  "Asking your desktop to register the shortcuts. It may show its own window to confirm them.": {
-   "zh-Hans": "正在请求桌面注册这些快捷键。桌面可能会显示自己的窗口让你确认。",
-   "hi": "आपके डेस्कटॉप से शॉर्टकट पंजीकृत करने को कहा जा रहा है। पुष्टि के लिए वह अपनी विंडो दिखा सकता है।",
-   "es": "Pidiendo a tu escritorio que registre los atajos. Puede mostrar su propia ventana para confirmarlos.",
-   "ar": "جارٍ طلب تسجيل الاختصارات من سطح المكتب. قد يعرض نافذته الخاصة لتأكيدها.",
-   "fr": "Demande en cours à ton bureau pour enregistrer les raccourcis. Il peut afficher sa propre fenêtre pour les confirmer.",
-   "bn": "আপনার ডেস্কটপকে শর্টকাটগুলো নিবন্ধন করতে বলা হচ্ছে। নিশ্চিত করার জন্য এটি নিজের উইন্ডো দেখাতে পারে।",
-   "pt-BR": "Pedindo ao seu desktop para registrar os atalhos. Ele pode mostrar a própria janela para confirmá-los.",
-   "ru": "Запрашиваем регистрацию сочетаний у рабочего стола. Он может показать своё окно для подтверждения.",
-   "id": "Meminta desktop Anda mendaftarkan pintasan. Desktop mungkin menampilkan jendelanya sendiri untuk konfirmasi."
-  },
-  "If one doesn't work, you can also add it in your system's keyboard settings with these commands:": {
-   "zh-Hans": "如果某个快捷键不起作用，也可以使用以下命令在系统的键盘设置中添加：",
-   "hi": "अगर कोई काम न करे, तो आप इन कमांड के साथ उसे अपने सिस्टम की कीबोर्ड सेटिंग्स में भी जोड़ सकते हैं:",
-   "es": "Si alguno no funciona, también puedes añadirlo en la configuración de teclado del sistema con estos comandos:",
-   "ar": "إذا لم يعمل أحدها، يمكنك أيضًا إضافته من إعدادات لوحة المفاتيح في نظامك بهذه الأوامر:",
-   "fr": "Si l'un d'eux ne marche pas, tu peux aussi l'ajouter dans les réglages clavier de ton système, avec ces commandes :",
-   "bn": "কোনোটি কাজ না করলে, এই কমান্ডগুলো দিয়ে সিস্টেমের কিবোর্ড সেটিংসেও সেটি যোগ করতে পারেন:",
-   "pt-BR": "Se algum não funcionar, você também pode adicioná-lo nas configurações de teclado do sistema, com estes comandos:",
-   "ru": "Если какое-то не работает, его можно добавить и в настройках клавиатуры системы с такими командами:",
-   "id": "Jika salah satunya tidak berfungsi, Anda juga bisa menambahkannya di pengaturan keyboard sistem dengan perintah berikut:"
-  },
-  "seconds after you leave the island": {
-   "zh-Hans": "鼠标离开岛后的秒数",
-   "hi": "आइलैंड छोड़ने के बाद सेकंड",
-   "es": "segundos después de salir de la isla",
-   "ar": "ثانية بعد مغادرة الشريط",
-   "fr": "secondes après avoir quitté l'île",
-   "bn": "আইল্যান্ড ছাড়ার পর সেকেন্ড",
-   "pt-BR": "segundos depois de sair da ilha",
-   "ru": "секунд после ухода с острова",
-   "id": "detik setelah Anda meninggalkan pulau"
-  },
-  "{keys} types “{char}” on your keyboard, so it can't be a shortcut. Pick another key.": {
-   "zh-Hans": "{keys} 在你的键盘上会输入“{char}”，所以不能用作快捷键。请换一个键。",
-   "hi": "{keys} आपके कीबोर्ड पर “{char}” टाइप करता है, इसलिए यह शॉर्टकट नहीं हो सकता। कोई दूसरी कुंजी चुनें।",
-   "es": "{keys} escribe «{char}» en tu teclado, así que no puede ser un atajo. Elige otra tecla.",
-   "ar": "{keys} يكتب «{char}» على لوحة مفاتيحك، لذا لا يمكن أن يكون اختصارًا. اختر مفتاحًا آخر.",
-   "fr": "{keys} tape « {char} » sur ton clavier, ce ne peut donc pas être un raccourci. Choisis une autre touche.",
-   "bn": "{keys} আপনার কিবোর্ডে “{char}” টাইপ করে, তাই এটি শর্টকাট হতে পারে না। অন্য একটি কী বেছে নিন।",
-   "pt-BR": "{keys} digita “{char}” no seu teclado, então não pode ser um atalho. Escolha outra tecla.",
-   "ru": "{keys} вводит «{char}» на вашей клавиатуре, поэтому не может быть сочетанием. Выберите другую клавишу.",
-   "id": "{keys} mengetik “{char}” di keyboard Anda, jadi tidak bisa menjadi pintasan. Pilih tombol lain."
-  },
-  "{name} — {width}×{height} at {x},{y}": {
-   "zh-Hans": "{name} — {width}×{height}，位于 {x},{y}",
-   "hi": "{name} — {width}×{height}, स्थिति {x},{y}",
-   "es": "{name} — {width}×{height} en {x},{y}",
-   "ar": "{name} — {width}×{height} عند {x},{y}",
-   "fr": "{name} — {width}×{height} à {x},{y}",
-   "bn": "{name} — {width}×{height}, অবস্থান {x},{y}",
-   "pt-BR": "{name} — {width}×{height} em {x},{y}",
-   "ru": "{name} — {width}×{height} в точке {x},{y}",
-   "id": "{name} — {width}×{height} di {x},{y}"
-  },
-  "Open Momo": {
-   "hi": "Momo खोलें",
-   "bn": "Momo খুলুন",
-   "ar": "افتح Momo",
-   "id": "Buka Momo",
-   "zh-Hans": "打开 Momo",
-   "pt-BR": "Abrir o Momo",
-   "ru": "Открыть Momo",
-   "fr": "Ouvrir Momo",
-   "es": "Abrir Momo"
-  },
-  "Hide Momo": {
-   "hi": "Momo छिपाएँ",
-   "bn": "Momo লুকান",
-   "ar": "إخفاء Momo",
-   "id": "Sembunyikan Momo",
-   "zh-Hans": "隐藏 Momo",
-   "pt-BR": "Ocultar o Momo",
-   "ru": "Скрыть Momo",
-   "fr": "Masquer Momo",
-   "es": "Ocultar Momo"
-  },
-  "Show Momo": {
-   "hi": "Momo दिखाएँ",
-   "bn": "Momo দেখান",
-   "ar": "إظهار Momo",
-   "id": "Tampilkan Momo",
-   "zh-Hans": "显示 Momo",
-   "pt-BR": "Mostrar o Momo",
-   "ru": "Показать Momo",
-   "fr": "Afficher Momo",
-   "es": "Mostrar Momo"
-  },
-  "Settings — Momo": {
-   "zh-Hans": "设置 — Momo",
-   "hi": "सेटिंग्स — Momo",
-   "es": "Ajustes — Momo",
-   "ar": "الإعدادات — Momo",
-   "fr": "Réglages — Momo",
-   "bn": "সেটিংস — Momo",
-   "pt-BR": "Configurações — Momo",
-   "ru": "Настройки — Momo",
-   "id": "Pengaturan — Momo"
+  "strings": {
+    "{keys} types “{char}” on your keyboard, so it can't be a shortcut. Pick another key.": {
+      "ja": "{keys} を押すと「{char}」が入力されるため、ショートカットに使えません。別のキーを選んでください。"
+    },
+    "{name} — {width}×{height} at {x},{y}": {
+      "ja": "{name} — {width}×{height} ({x},{y})"
+    },
+    "Auto · {outfit}": {
+      "ja": "自動 · {outfit}"
+    },
+    "Auto · follows the seasons (now: {outfit})": {
+      "ja": "自動 · 季節に合わせる（現在: {outfit}）"
+    },
+    "Auto (seasons)": {
+      "ja": "自動（季節）"
+    },
+    "Beanie": {
+      "ja": "ニット帽"
+    },
+    "Bow": {
+      "ja": "リボン"
+    },
+    "Bunny ears": {
+      "ja": "うさ耳"
+    },
+    "Click again to confirm": {
+      "ja": "もう一度クリックして確認"
+    },
+    "Close the island": {
+      "ja": "アイランドを閉じる"
+    },
+    "Crown": {
+      "ja": "王冠"
+    },
+    "Hide Momo": {
+      "ja": "Momoを隠す"
+    },
+    "Hide or show Momo": {
+      "ja": "Momoを隠す / 表示"
+    },
+    "Hold Ctrl, Alt or the Windows key with it.": {
+      "ja": "Ctrl、Alt、またはWindowsキーと組み合わせてください。"
+    },
+    "Keep the island open": {
+      "ja": "アイランドを開いたままにする"
+    },
+    "Launch at startup": {
+      "ja": "システム起動時に起動"
+    },
+    "None": {
+      "ja": "なし"
+    },
+    "Open Momo": {
+      "ja": "Momoを開く"
+    },
+    "That key can't be used in a shortcut.": {
+      "ja": "そのキーはショートカットに使えません。"
+    },
+    "Toggle island": {
+      "ja": "アイランド切替"
+    },
+    "Open Settings": {
+      "ja": "設定を開く"
+    },
+    "Party hat": {
+      "ja": "パーティーハット"
+    },
+    "Press keys…": {
+      "ja": "キーを入力…"
+    },
+    "Pumpkin": {
+      "ja": "かぼちゃ"
+    },
+    "Reset": {
+      "ja": "リセット"
+    },
+    "Reset All": {
+      "ja": "すべてリセット"
+    },
+    "Reset all settings": {
+      "ja": "すべての設定をリセット"
+    },
+    "Round glasses": {
+      "ja": "丸メガネ"
+    },
+    "Santa hat": {
+      "ja": "サンタ帽"
+    },
+    "Scarf": {
+      "ja": "マフラー"
+    },
+    "Settings": {
+      "ja": "設定"
+    },
+    "Settings — Momo": {
+      "ja": "設定 — Momo"
+    },
+    "Show Momo": {
+      "ja": "Momoを表示"
+    },
+    "Sunglasses": {
+      "ja": "サングラス"
+    },
+    "Troubleshooting": {
+      "ja": "トラブルシューティング"
+    },
+    "Wardrobe…": {
+      "ja": "ワードローブ…"
+    },
+    "Witch hat": {
+      "ja": "魔女の帽子"
+    }
   }
- }
 }

@@ -148,9 +148,9 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   soundEnabled: true,
-  soundVolume: 0.12,
+  soundVolume: 1,
   autoCloseInterval: 120,
-  openOnHover: false,
+  openOnHover: true,
   absenceInterval: 180,
   activeIntegrations: [],
   mainPill: DEFAULT_MAIN_PILL,
@@ -192,6 +192,7 @@ class AppState {
 
   /** Cursor in logical screen pixels, origin top-left (like AppState.mousePosition). */
   mouse = { x: 0, y: 0 };
+  version = "";
   /** Cursor relative to the island's top-left corner. */
   mouseInIsland = { x: 0, y: 0 };
 

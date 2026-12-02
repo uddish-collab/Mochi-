@@ -41,7 +41,6 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .on_menu_event(|app: &AppHandle, event| match event.id.as_ref() {
             "quit" => app.exit(0),
-            "settings" => crate::show_settings_window(app),
             "show_hide" => {
                 if let Some(win) = crate::island::window(app) {
                     let is_visible = win.is_visible().unwrap_or(true);

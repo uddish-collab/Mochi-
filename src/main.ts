@@ -24,8 +24,12 @@ async function main() {
   const boot = await Bridge.boot();
   if (boot) {
     State.settings = { ...State.settings, ...boot.settings };
+    State.version = boot.version;
   }
-  onLanguageChange(() => State.notify());
+  onLanguageChange(() => {
+    island.refreshSettingsPanel();
+    State.notify();
+  });
   applyLanguage();
   // Rust shows the tray and its errors in the same language as the webview.
   void Bridge.setSystemLanguages(systemLanguages());
@@ -44,7 +48,8 @@ async function main() {
     switch (what) {
       case "settings":
         setPaused(false);
-        island.alert("settings");
+        island.alert(State.defaultView());
+        island.openSettingsPanel();
         break;
       case "open":
         setPaused(false);

@@ -104,9 +104,9 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             sound_enabled: true,
-            sound_volume: 0.12,
+            sound_volume: 1.0,
             auto_close_interval: 120.0,
-            open_on_hover: false,
+            open_on_hover: true,
             absence_interval: 180.0,
             active_integrations: vec![
                 "agent_gemini".into(),

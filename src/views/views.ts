@@ -26,7 +26,6 @@ export interface ViewActions {
   answerInTerminal(): void;
   toggleSound(): void;
   setVolume(v: number): void;
-  openSettingsWindow(): void;
   toggleSettingsPanel(): void;
   isSettingsOpen?(): boolean;
   blip(): void;
@@ -155,7 +154,7 @@ function buildSettings(actions: ViewActions): ViewHost {
         class: "link-btn",
         style: "color:#8e939c;font-size:11.5px",
         text: tl("Settings…"),
-        onclick: () => actions.openSettingsWindow(),
+        onclick: () => actions.toggleSettingsPanel(),
       }),
     ),
   );

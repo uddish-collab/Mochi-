@@ -37,15 +37,14 @@ function inLanguage(lang, fn) {
 test("English is the key itself, other languages come from either table", () => {
   assert.equal(language(), "en");
   assert.equal(t("Allow"), "Allow");
-  inLanguage("fr", () => {
-    assert.equal(t("Allow"), "Autoriser"); // the Mac's catalog
-    assert.equal(t("Settings — Momo"), "Réglages — Momo"); // extra.json
+  inLanguage("ja", () => {
+    assert.equal(t("Allow"), "許可"); // the Mac's catalog
+    assert.equal(t("Open Momo"), "Momoを開く"); // extra.json
   });
-  inLanguage("zh-Hans", () => assert.equal(t("Cancel"), "取消"));
 });
 
 test("a string nobody translated falls back to its English text", () => {
-  inLanguage("ru", () => {
+  inLanguage("ja", () => {
     assert.equal(t("Some brand new sentence."), "Some brand new sentence.");
     assert.equal(t("Hello {name}", { name: "Momo" }), "Hello Momo");
   });
@@ -54,64 +53,47 @@ test("a string nobody translated falls back to its English text", () => {
 test("placeholders are filled in every language, unknown ones are left as they are", () => {
   assert.equal(t("Uploading {name}", { name: "a.pdf" }), "Uploading a.pdf");
   assert.equal(t("Uploading {name}"), "Uploading {name}");
-  inLanguage("hi", () => assert.equal(t("Uploading {name}", { name: "a.pdf" }), "a.pdf अपलोड हो रहा है"));
-  inLanguage("es", () => assert.equal(t("in {h} h {m}", { h: 1, m: 20 }), "en 1 h 20"));
-  assert.equal(t("{used}/{max} slots in use — the main tool doesn't take one.", { used: 2, max: 4 }),
-    "2/4 slots in use — the main tool doesn't take one.");
+  inLanguage("ja", () => assert.equal(t("Uploading {name}", { name: "a.pdf" }), "a.pdf をアップロード中"));
 });
 
 test("plurals follow each language's rules", () => {
   const models = (n) => tn("✓ Connected · {count} model", "✓ Connected · {count} models", n);
   assert.equal(models(1), "✓ Connected · 1 model");
   assert.equal(models(3), "✓ Connected · 3 models");
-  inLanguage("fr", () => {
-    assert.equal(models(1), "✓ Connecté · 1 modèle");
-    assert.equal(models(0), "✓ Connecté · 0 modèle"); // French: 0 and 1 are singular
-    assert.equal(models(5), "✓ Connecté · 5 modèles");
-  });
-  inLanguage("zh-Hans", () => assert.equal(models(7), "✓ 已连接 · 7 个模型"));
-  // The Mac's plural entry: Spanish one/other.
-  inLanguage("es", () => {
-    assert.equal(tn("✓ Connected · {count} model", "✓ Connected · {count} models", 1), "✓ Conectado · 1 modelo");
-    assert.equal(tn("✓ Connected · {count} model", "✓ Connected · {count} models", 2), "✓ Conectado · 2 modelos");
+  inLanguage("ja", () => {
+    assert.equal(models(1), "✓ 接続済み · 1個のモデル");
+    assert.equal(models(3), "✓ 接続済み · 3個のモデル");
   });
 });
 
 test("labels() tables and dates read in the current language", () => {
   const table = labels({ bow: N_("Bow"), hat: N_("Party hat") });
   assert.equal(table.bow, "Bow");
-  inLanguage("fr", () => {
-    assert.equal(table.bow, "Nœud");
+  inLanguage("ja", () => {
+    assert.equal(table.bow, "リボン");
     assert.deepEqual(Object.keys(table), ["bow", "hat"]);
-    assert.match(monthShort(9), /^oct/);
+    assert.match(monthShort(9), /10/);
   });
   assert.equal(monthShort(9), "Oct");
   assert.equal(weekdayShort(1), "Mon");
   assert.equal(dayMonth(8, 28), "Sep 28");
-  inLanguage("es", () => assert.match(dayMonth(8, 28), /^28 sept?/));
 });
 
 // ── Choosing the language ─────────────────────────────────────────────────────
 
 test("System follows the system's language when Coucou has it, else English", () => {
-  assert.equal(resolveLanguage("", ["fr-FR", "en-US"]), "fr");
-  assert.equal(resolveLanguage("", ["de-DE", "es-MX"]), "es");
-  assert.equal(resolveLanguage("", ["pt-PT"]), "pt-BR");
-  assert.equal(resolveLanguage("", ["pt"]), "pt-BR");
-  assert.equal(resolveLanguage("", ["zh-CN"]), "zh-Hans");
-  assert.equal(resolveLanguage("", ["zh-TW"]), "en"); // Traditional is not one of ours
-  assert.equal(resolveLanguage("", ["ar-EG"]), "ar");
+  assert.equal(resolveLanguage("", ["ja-JP", "en-US"]), "ja");
+  assert.equal(resolveLanguage("", ["de-DE", "ja"]), "ja");
   assert.equal(resolveLanguage("", ["de-DE"]), "en");
   assert.equal(resolveLanguage("", []), "en");
   // A picked language wins; one this build doesn't know means System.
-  assert.equal(resolveLanguage("ru", ["fr-FR"]), "ru");
-  assert.equal(resolveLanguage("xx", ["bn-IN"]), "bn");
+  assert.equal(resolveLanguage("ja", ["en-US"]), "ja");
+  assert.equal(resolveLanguage("xx", ["ja-JP"]), "ja");
 });
 
-test("the picker offers the Mac's ten languages, Arabic reads right to left", () => {
-  assert.deepEqual(LANGUAGES.map((l) => l.code), ["en", "zh-Hans", "hi", "es", "ar", "fr", "bn", "pt-BR", "ru", "id"]);
-  assert.equal(isRtl("ar"), true);
-  assert.equal(OTHERS.some((l) => l !== "ar" && isRtl(l)), false);
+test("the picker offers English and Japanese", () => {
+  assert.deepEqual(LANGUAGES.map((l) => l.code), ["en", "ja"]);
+  assert.equal(OTHERS.some((l) => isRtl(l)), false);
 });
 
 test("a language change relabels what was built, in place, and says so once", () => {
@@ -123,13 +105,13 @@ test("a language change relabels what was built, in place, and says so once", ()
   replaced.textContent = "dynamic text"; // some code wrote over it since
   assert.ok(liveTextCount() >= 3);
 
-  setLanguage("fr");
+  setLanguage("ja");
   assert.equal(told, 1);
-  assert.equal(button.getAttribute("title"), "Réglages");
-  assert.equal(button.textContent, "Annuler");
-  assert.equal(label.textContent, "Envoi de x.png en cours");
+  assert.equal(button.getAttribute("title"), "設定");
+  assert.equal(button.textContent, "キャンセル");
+  assert.equal(label.textContent, "x.png をアップロード中");
   assert.equal(replaced.textContent, "dynamic text");
-  setLanguage("fr"); // same language: nothing to do
+  setLanguage("ja"); // same language: nothing to do
   assert.equal(told, 1);
 
   setLanguage("en");
@@ -220,17 +202,11 @@ test("every string the code shows is translated in every language", () => {
 
 test("lookup() answers from the merged tables", () => {
   assert.equal(lookup("Allow", "en"), undefined);
-  assert.equal(lookup("Allow", "pt-BR"), "Permitir");
-  assert.equal(lookup("Settings — Momo", "fr"), "Réglages — Momo");
+  assert.equal(lookup("Allow", "ja"), "許可");
+  assert.equal(lookup("Open Momo", "ja"), "Momoを開く");
 });
 
-// ── No English left outside t() ───────────────────────────────────────────────
-//
-// Pragmatic: a literal in the views, the settings window, the island, the
-// upload canvas or the recap that is exactly a translated string, and is not
-// the argument of t() / tl() / tn() / N_(), is English that would stay English.
-
-const CHECKED = ["src/views", "src/settings", "src/island", "src/momo/wardrobe.ts", "src/main.ts"];
+const CHECKED = ["src/views", "src/island", "src/momo/wardrobe.ts", "src/main.ts"];
 /** Literals that are a translated word but are values in the code, not text on screen. */
 const NOT_TEXT = new Set([
   "file", // the kind of a chat context: { kind: "file" }

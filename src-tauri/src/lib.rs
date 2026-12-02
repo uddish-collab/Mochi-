@@ -17,7 +17,7 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_autostart::{ManagerExt, MacosLauncher};
 
 use island::{PollGate, ScreenInfo};
@@ -53,22 +53,31 @@ fn boot(app: AppHandle, shared: State<Shared>) -> BootInfo {
 
 #[tauri::command]
 fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
-    let (screen_changed, shortcuts_changed) = {
+    let (screen_changed, shortcuts_changed, autostart_changed, autostart_enabled) = {
         let mut current = shared.settings.lock().unwrap();
         let screen_changed = current.screen != settings.screen;
         let shortcuts_changed = current.shortcuts != settings.shortcuts;
+        let autostart_changed = current.autostart != settings.autostart;
         // Where Momo sits on the desktop is desktop.rs's to say, not a webview's.
         let mut settings = settings.clone();
         settings.desktop_momo = current.desktop_momo.clone();
-        // Momo always starts with the computer: whatever a webview sends back
-        // can't say otherwise.
-        settings.autostart = true;
+        let autostart_enabled = settings.autostart;
         *current = settings;
-        (screen_changed, shortcuts_changed)
+        (screen_changed, shortcuts_changed, autostart_changed, autostart_enabled)
     };
     let settings = shared.settings.lock().unwrap().clone();
     if let Err(err) = settings::save(&settings) {
         log::line(format!("could not save settings: {err}"));
+    }
+    if autostart_changed {
+        let res = if autostart_enabled {
+            app.autolaunch().enable()
+        } else {
+            app.autolaunch().disable()
+        };
+        if let Err(err) = res {
+            log::line(format!("autostart: {err}"));
+        }
     }
     if screen_changed {
         let collapsed = shared.gate.collapsed.load(Ordering::Relaxed);
@@ -76,8 +85,6 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
     }
     if shortcuts_changed {
         shortcuts::apply(&app, &settings.shortcuts);
-        // Applying the stored shortcuts may have let go of the visibility one.
-        visibility::register(&app);
     }
     if i18n::set_picked(&settings.language) {
         language_changed(&app);
@@ -187,12 +194,10 @@ fn shortcuts_suspend(app: AppHandle, shared: State<Shared>, suspended: bool) {
     } else {
         let stored = shared.settings.lock().unwrap().shortcuts.clone();
         shortcuts::apply(&app, &stored);
-        // Taking the stored shortcuts back must not cost us the visibility one.
-        visibility::register(&app);
     }
 }
 
-// ── Settings window ───────────────────────────────────────────────────────────
+// ── Browser args (shared by all webviews) ─────────────────────────────────────
 
 /// WebView2 allows exactly one browser environment per app, and its options are
 /// fixed by whichever webview is created first. Every window must therefore ask
@@ -200,63 +205,6 @@ fn shortcuts_suspend(app: AppHandle, shared: State<Shared>, suspended: bool) {
 /// tauri.conf.json) — a mismatch makes the second window come up blank, with no
 /// error anywhere.
 pub(crate) const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
-
-/// In a dev build the pages are served by Vite, so the second window needs the
-/// absolute dev URL; a bundled build resolves it inside the app bundle.
-fn settings_page_url(app: &AppHandle) -> WebviewUrl {
-    #[cfg(dev)]
-    if let Some(mut base) = app.config().build.dev_url.clone() {
-        base.set_path("/settings.html");
-        return WebviewUrl::External(base);
-    }
-    let _ = app;
-    WebviewUrl::App("settings.html".into())
-}
-
-/// The settings window is created hidden at launch and only ever shown and
-/// hidden afterwards. A WebView2 window created later — on the main thread or
-/// not — silently comes up blank in this app, so the window that works is the
-/// one that exists before the island's webview does.
-fn create_settings_window(app: &AppHandle) {
-    let url = settings_page_url(app);
-    match WebviewWindowBuilder::new(app, "settings", url)
-        .additional_browser_args(BROWSER_ARGS)
-        .title(i18n::t("Settings — Momo"))
-        .inner_size(560.0, 680.0)
-        .min_inner_size(460.0, 480.0)
-        .resizable(true)
-        .visible(false)
-        .center()
-        .build()
-    {
-        Ok(win) => {
-            // Closing it must only hide it, or it could never be reopened.
-            let hidden = win.clone();
-            win.on_window_event(move |event| {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                    api.prevent_close();
-                    let _ = hidden.hide();
-                }
-            });
-        }
-        Err(err) => log::line(format!("settings window failed: {err}")),
-    }
-}
-
-pub fn show_settings_window(app: &AppHandle) {
-    let Some(win) = app.get_webview_window("settings") else {
-        log::line("settings window missing");
-        return;
-    };
-    let _ = win.unminimize();
-    let _ = win.show();
-    let _ = win.set_focus();
-}
-
-#[tauri::command]
-fn open_settings_window(app: AppHandle) {
-    show_settings_window(&app);
-}
 
 pub fn run() {
     platform::prepare_environment();
@@ -299,7 +247,6 @@ pub fn run() {
             list_monitors,
             quit_app,
             log_line,
-            open_settings_window,
             shortcuts_status,
             shortcuts_suspend,
             desktop::desktop_momo_info,
@@ -320,10 +267,8 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
             tray::build(&handle)?;
-            // Before the island: see create_settings_window.
-            create_settings_window(&handle);
-                        
-            // Same rule for Momo's desktop window.
+
+            // Momo's desktop window.
             desktop::setup(&handle);
 
             if let Some(win) = island::window(&handle) {
@@ -368,13 +313,12 @@ pub fn run() {
 
             log::line(format!("--- Momo {} started ---", env!("CARGO_PKG_VERSION")));
             shortcuts::apply(&handle, &loaded.shortcuts);
-            // After the other shortcuts, so applying them can't undo ours.
-            visibility::register(&handle);
 
-            // Launch with the computer, every time: no console window, the island
-            // is the whole UI. enable() is idempotent and rewrites the entry, so
-            // it also follows the exe if it was moved.
-            if let Err(err) = handle.autolaunch().enable() {
+            if loaded.autostart {
+                if let Err(err) = handle.autolaunch().enable() {
+                    log::line(format!("autostart: {err}"));
+                }
+            } else if let Err(err) = handle.autolaunch().disable() {
                 log::line(format!("autostart: {err}"));
             }
             Ok(())

@@ -12,7 +12,7 @@ use serde_json::{Map, Value};
 use std::collections::HashMap;
 use std::sync::{OnceLock, RwLock};
 
-pub const LANGUAGES: [&str; 10] = ["en", "zh-Hans", "hi", "es", "ar", "fr", "bn", "pt-BR", "ru", "id"];
+pub const LANGUAGES: [&str; 2] = ["en", "ja"];
 
 static MAC: &str = include_str!("../../src/i18n/strings.json");
 static EXTRA: &str = include_str!("../../src/i18n/extra.json");
@@ -82,16 +82,6 @@ pub fn resolve(picked: &str, system: &[String]) -> &'static str {
         if base.is_empty() {
             continue;
         }
-        if base == "zh" {
-            let traditional = ["zh-hant", "zh-tw", "zh-hk", "zh-mo"].iter().any(|p| tag.starts_with(p));
-            if traditional {
-                continue;
-            }
-            return "zh-Hans";
-        }
-        if base == "pt" {
-            return "pt-BR";
-        }
         if let Some(code) = LANGUAGES.iter().find(|c| c.to_lowercase() == base) {
             return code;
         }
@@ -151,28 +141,7 @@ fn lookup_in(lang: &str, key: &str) -> Option<&'static Value> {
 /// CLDR plural category of `n` (whole numbers) in `lang`.
 fn plural_category(lang: &str, n: u64) -> &'static str {
     match lang {
-        "zh-Hans" | "id" => "other",
-        "fr" | "pt-BR" | "hi" | "bn" => {
-            if n <= 1 { "one" } else { "other" }
-        }
-        "ru" => {
-            let (m10, m100) = (n % 10, n % 100);
-            if m10 == 1 && m100 != 11 {
-                "one"
-            } else if (2..=4).contains(&m10) && !(12..=14).contains(&m100) {
-                "few"
-            } else {
-                "many"
-            }
-        }
-        "ar" => match (n, n % 100) {
-            (0, _) => "zero",
-            (1, _) => "one",
-            (2, _) => "two",
-            (_, 3..=10) => "few",
-            (_, 11..=99) => "many",
-            _ => "other",
-        },
+        "ja" => "other",
         _ => {
             if n == 1 { "one" } else { "other" }
         }
@@ -239,27 +208,25 @@ mod tests {
     #[test]
     fn resolves_like_the_webview() {
         let sys = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(resolve("fr", &sys(&["ru"])), "fr");
-        assert_eq!(resolve("", &sys(&["fr_FR.UTF-8"])), "fr");
-        assert_eq!(resolve("", &sys(&["pt-PT"])), "pt-BR");
-        assert_eq!(resolve("", &sys(&["zh-CN"])), "zh-Hans");
-        assert_eq!(resolve("", &sys(&["zh-TW", "de", "es-MX"])), "es");
+        assert_eq!(resolve("ja", &sys(&["en"])), "ja");
+        assert_eq!(resolve("", &sys(&["ja_JP.UTF-8"])), "ja");
+        assert_eq!(resolve("", &sys(&["ja-JP"])), "ja");
         assert_eq!(resolve("", &sys(&["de-DE"])), "en");
         assert_eq!(resolve("xx", &[]), "en");
     }
 
     #[test]
     fn looks_up_both_tables_and_falls_back_to_english() {
-        set_for_test("fr");
+        set_for_test("ja");
         // From the Mac's catalog.
-        assert_eq!(t("Allow"), "Autoriser");
+        assert_eq!(t("Allow"), "許可");
         // From extra.json.
-        assert_eq!(t("Open Coucou"), "Ouvrir Coucou");
+        assert_eq!(t("Open Momo"), "Momoを開く");
         assert_eq!(t("A string nobody translated"), "A string nobody translated");
-        assert_eq!(tf("Open {name}", &[("name", "Vercel")]), "Ouvrir Vercel");
+        assert_eq!(tf("Auto · {outfit}", &[("outfit", "Bow")]), "自動 · Bow");
         set_for_test("en");
         assert_eq!(t("Allow"), "Allow");
-        assert_eq!(tf("Open {name}", &[("name", "Vercel")]), "Open Vercel");
+        assert_eq!(tf("Auto · {outfit}", &[("outfit", "Bow")]), "Auto · Bow");
     }
 
     #[test]
@@ -267,13 +234,9 @@ mod tests {
         set_for_test("en");
         assert_eq!(tn("✓ Connected · {count} model", "✓ Connected · {count} models", 1, &[]), "✓ Connected · 1 model");
         assert_eq!(tn("✓ Connected · {count} model", "✓ Connected · {count} models", 3, &[]), "✓ Connected · 3 models");
-        set_for_test("es");
-        assert_eq!(tn("✓ Connected · {count} model", "✓ Connected · {count} models", 1, &[]), "✓ Conectado · 1 modelo");
-        assert_eq!(tn("✓ Connected · {count} model", "✓ Connected · {count} models", 4, &[]), "✓ Conectado · 4 modelos");
-        assert_eq!(plural_category("ru", 21), "one");
-        assert_eq!(plural_category("ru", 23), "few");
-        assert_eq!(plural_category("ru", 25), "many");
-        assert_eq!(plural_category("ar", 2), "two");
+        set_for_test("ja");
+        assert_eq!(plural_category("ja", 1), "other");
+        assert_eq!(plural_category("ja", 4), "other");
         set_for_test("en");
     }
 

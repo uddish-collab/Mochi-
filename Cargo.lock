@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "Momo"
-version = "3.0.0"
+version = "5.0.0"
 dependencies = [
  "keyring",
  "reqwest 0.12.28",

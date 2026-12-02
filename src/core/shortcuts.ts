@@ -19,10 +19,8 @@
 import { N_ } from "../i18n/i18n";
 
 export const SHORTCUT_TEXT = {
-  toggleIsland: N_("Open or close the island"),
-  muteToggle: N_("Mute or unmute Momo"),
-  desktopToggle: N_("Send Momo to the desktop"),
-  wardrobeToggle: N_("Open the wardrobe"),
+  toggleIsland: N_("Toggle island"),
+  toggleVisibility: N_("Hide or show Momo"),
   island: {
     settings: N_("Open Settings"),
     pin: N_("Keep the island open"),
@@ -35,9 +33,7 @@ export const SHORTCUT_TEXT = {
 /** Mac `ShortcutAction` raw values. Stored in settings.json: never rename one. */
 export type ShortcutId =
   | "toggleIsland"
-  | "muteToggle"
-  | "desktopToggle"
-  | "wardrobeToggle";
+  | "toggleVisibility";
 
 export interface ShortcutDef {
   id: ShortcutId;
@@ -53,9 +49,7 @@ const def = (id: ShortcutId, defaultKeys: string, enabledByDefault: boolean, por
 /** Same order and defaults as ACTIONS in src-tauri/src/shortcuts.rs. */
 export const SHORTCUTS: readonly ShortcutDef[] = [
   def("toggleIsland", "Ctrl+Alt+N", false, true),
-  def("muteToggle", "Ctrl+Alt+S", true, true),
-  def("desktopToggle", "Ctrl+Alt+D", true, true),
-  def("wardrobeToggle", "Ctrl+Alt+G", true, true),
+  def("toggleVisibility", "Ctrl+M", true, true),
 ];
 
 export interface Binding {

@@ -61,7 +61,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         island: resolve(__dirname, "index.html"),
-        settings: resolve(__dirname, "settings.html"),
         momo: resolve(__dirname, "momo.html"),
       },
     },

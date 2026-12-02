@@ -18,21 +18,13 @@
 import MAC from "./strings.json";
 import EXTRA from "./extra.json";
 
-export const LANGUAGE_CODES = ["en", "zh-Hans", "hi", "es", "ar", "fr", "bn", "pt-BR", "ru", "id"] as const;
+export const LANGUAGE_CODES = ["en", "ja"] as const;
 export type Language = (typeof LANGUAGE_CODES)[number];
 
-/** The picker's entries, each in its own language, in the Mac's order. */
+/** The picker's entries, each in its own language. */
 export const LANGUAGES: readonly { code: Language; name: string }[] = [
   { code: "en", name: "English" },
-  { code: "zh-Hans", name: "简体中文" },
-  { code: "hi", name: "हिन्दी" },
-  { code: "es", name: "Español" },
-  { code: "ar", name: "العربية" },
-  { code: "fr", name: "Français" },
-  { code: "bn", name: "বাংলা" },
-  { code: "pt-BR", name: "Português (Brasil)" },
-  { code: "ru", name: "Русский" },
-  { code: "id", name: "Bahasa Indonesia" },
+  { code: "ja", name: "日本語" },
 ];
 
 export type Vars = Record<string, string | number>;
@@ -65,12 +57,6 @@ export function resolveLanguage(picked: string | undefined | null, system: reado
     const tag = String(raw ?? "").replace(/_/g, "-").toLowerCase();
     if (!tag) continue;
     const base = tag.split("-")[0];
-    if (base === "zh") {
-      // Traditional Chinese is not one of ours: English rather than the wrong script.
-      if (/^zh-(hant|tw|hk|mo)\b/.test(tag)) continue;
-      return "zh-Hans";
-    }
-    if (base === "pt") return "pt-BR";
     const exact = LANGUAGE_CODES.find((c) => c.toLowerCase() === base);
     if (exact) return exact;
   }
@@ -89,9 +75,8 @@ export function language(): Language {
   return current;
 }
 
-/** Arabic reads right to left. */
-export function isRtl(lang: Language = current): boolean {
-  return lang === "ar";
+export function isRtl(_lang: Language = current): boolean {
+  return false;
 }
 
 /** Switches the language. Returns true when it changed (listeners were told). */

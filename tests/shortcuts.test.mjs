@@ -15,8 +15,7 @@ import { registerShortcutHandlers, runGlobalShortcut, runIslandKey } from "../sr
 import { DEFAULT_SETTINGS, State } from "../src/core/state.ts";
 
 const MAC_IDS = [
-  "toggleIsland",
-  "muteToggle", "desktopToggle", "wardrobeToggle",
+  "toggleIsland", "toggleVisibility",
 ];
 
 // ── Defaults (testDefaultsExhaustive, testAllDefaultsHaveModifier, testNoDefaultDuplicates) ──
@@ -26,11 +25,11 @@ test("every Mac action has a default, in the Mac's order, with its Mac id", () =
   for (const d of SHORTCUTS) assert.ok(SHORTCUT_TEXT[d.id], `${d.id} has no label`);
 });
 
-test("every default parses, is canonical and holds Ctrl+Alt", () => {
+test("every default parses, is canonical and holds a modifier", () => {
   for (const d of SHORTCUTS) {
     const c = parseKeys(d.defaultKeys);
     assert.ok(c, `${d.id} default does not parse`);
-    assert.ok(c.ctrl && c.alt && !c.meta, `${d.id} default is not Ctrl+Alt`);
+    assert.ok(c.ctrl || c.alt || c.meta, `${d.id} default has no modifier`);
     assert.equal(formatKeys(c), d.defaultKeys, `${d.id} default is not in canonical form`);
   }
 });
@@ -79,10 +78,9 @@ test("only the island toggle is off by default", () => {
     assert.equal(d.ported, true, d.id);
   }
   assert.deepEqual(activeKeys({}).map(([id]) => id), [
-    "muteToggle", "desktopToggle", "wardrobeToggle",
+    "toggleVisibility",
   ]);
-  // The Mac's ⌃⌥D, on the same letter.
-  assert.equal(SHORTCUTS.find((d) => d.id === "desktopToggle").defaultKeys, "Ctrl+Alt+D");
+  assert.equal(SHORTCUTS.find((d) => d.id === "toggleVisibility").defaultKeys, "Ctrl+M");
 });
 
 // ── Parsing and formatting (testCarbonModifiers, testDisplayString, testKeyCodeToString) ──
@@ -139,18 +137,17 @@ test("duplicates flag both actions, and only the same modifiers and key", () => 
 
 test("a stored binding wins, the rest keep their default, and off ones hold no keys", () => {
   const stored = {
-    muteToggle: { keys: "Ctrl+Alt+K", enabled: true },
-    desktopToggle: { keys: "Ctrl+Alt+A", enabled: false },
-    toggleIsland: { keys: "Ctrl+Alt+N", enabled: true },
+    toggleVisibility: { keys: "Ctrl+Alt+K", enabled: true },
+    toggleIsland: { keys: "Ctrl+Alt+N", enabled: false },
   };
-  const next = SHORTCUTS.find((d) => d.id === "muteToggle");
-  assert.deepEqual(effective(next, stored), { keys: "Ctrl+Alt+K", enabled: true });
-  assert.deepEqual(effective(next, undefined), { keys: "Ctrl+Alt+S", enabled: true });
+  const vis = SHORTCUTS.find((d) => d.id === "toggleVisibility");
+  assert.deepEqual(effective(vis, stored), { keys: "Ctrl+Alt+K", enabled: true });
+  assert.deepEqual(effective(vis, undefined), { keys: "Ctrl+M", enabled: true });
   const ids = activeKeys(stored).map(([id]) => id);
-  assert.ok(ids.includes("toggleIsland"));
-  assert.ok(!ids.includes("desktopToggle"));
+  assert.ok(ids.includes("toggleVisibility"));
+  assert.ok(!ids.includes("toggleIsland"));
   // Same JSON shape as Rust's Bindings.
-  assert.deepEqual(JSON.parse(JSON.stringify(stored)).muteToggle, { keys: "Ctrl+Alt+K", enabled: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(stored)).toggleVisibility, { keys: "Ctrl+Alt+K", enabled: true });
   assert.deepEqual(DEFAULT_SETTINGS.shortcuts, {});
 });
 
@@ -296,39 +293,6 @@ test("the island toggle opens with the keyboard, and closes an open island", () 
   assert.deepEqual(did, ["collapse"]);
 });
 
-test("mute flips the sound, saves it, and Momo reacts", () => {
-  runGlobalShortcut(host, "muteToggle", resume);
-  assert.equal(State.settings.soundEnabled, false);
-  assert.equal(sent("save_settings").at(-1).settings.soundEnabled, false);
-  runGlobalShortcut(host, "muteToggle", resume);
-  assert.equal(State.settings.soundEnabled, true);
-  assert.deepEqual(did, ["emote:annoyed", "emote:happy"]);
-});
-
-test("the desktop shortcut sends Momo out, lifting Pause, and brings him home", () => {
-  runGlobalShortcut(host, "desktopToggle", resume);
-  assert.deepEqual(did, ["resume", "desktop"]);
-  // Out there already: home, and Pause stays as it is.
-  did = [];
-  State.momoOnDesktop = true;
-  runGlobalShortcut(host, "desktopToggle", resume);
-  assert.deepEqual(did, ["desktop"]);
-  assert.deepEqual(calls, []);
-});
-
-test("where Momo can't leave the island (GNOME on Wayland), he says so", () => {
-  desktopSupported = false;
-  runGlobalShortcut(host, "desktopToggle", resume);
-  assert.deepEqual(did, ["emote:annoyed"]);
-});
-
-test("the desktop shortcut arrives like the others, and runs from the command line", () => {
-  emit("shortcut", "desktopToggle");
-  assert.deepEqual(did, ["resume", "desktop"]);
-  const rust = readFileSync(new URL("../src-tauri/src/shortcuts.rs", import.meta.url), "utf8");
-  assert.match(rust, /from_args\(&args\(&\["coucou", "--shortcut", "desktopToggle"\]\)\), Some\("desktopToggle"\)/);
-});
-
 test("actions that aren't the island's do nothing here", () => {
   for (const id of ["wardrobeToggle", "attachFrontWindow", "nonsense"]) {
     runGlobalShortcut(host, id, resume);
@@ -338,8 +302,10 @@ test("actions that aren't the island's do nothing here", () => {
 });
 
 test("island keys: settings, pin", () => {
+  let settingsToggled = false;
+  host.toggleSettingsPanel = () => { settingsToggled = true; };
   runIslandKey(host, { kind: "settings" });
-  assert.equal(sent("open_settings_window").length, 1);
+  assert.equal(settingsToggled, true);
 
   runIslandKey(host, { kind: "pin" });
   assert.deepEqual(did, ["pin:true"]);

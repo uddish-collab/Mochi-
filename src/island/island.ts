@@ -11,7 +11,11 @@ import {
   type BotEmoteName, type IslandMode, type IslandViewName,
 } from "../core/layout";
 import { Sound } from "../core/sound";
-import { State } from "../core/state";
+import { DEFAULT_SETTINGS, State } from "../core/state";
+import {
+  SHORTCUTS, SHORTCUT_TEXT, displayKeys, effective,
+  recordPress, type Binding,
+} from "../core/shortcuts";
 import { BotEngine, hexToRGB } from "../momo/engine";
 import { Greeting } from "../momo/greeting";
 import { createMiniBot, pruneMiniBots, syncMiniBotStates, tickMiniBots } from "../momo/minibots";
@@ -19,7 +23,7 @@ import { SeasonCache, parseOutfit } from "../momo/wardrobe";
 import { buildHeader, buildViews, type ViewActions, type ViewHost } from "../views/views";
 import { h, clear, svg } from "../views/dom";
 import { ICONS } from "../views/icons";
-import { tl } from "../i18n/i18n";
+import { LANGUAGES, resolveLanguage, setLanguage, systemLanguages, t, tl } from "../i18n/i18n";
 import { IslandStateMachine } from "./fsm";
 import { DesktopLink } from "./desktop";
 import type { ViewCommand } from "./shortcuts";
@@ -60,6 +64,9 @@ export class Island {
   private settingsPos: { x: number; y: number } | null = null;
   private settingsDragging = false;
   private settingsDragOffset = { x: 0, y: 0 };
+  private stopShortcutRecording: (() => void) | null = null;
+  private confirmingReset = false;
+  private confirmResetTimer: number | null = null;
 
   private header!: ViewHost;
   private views!: Map<IslandViewName, ViewHost>;
@@ -376,7 +383,7 @@ export class Island {
     this.settingsPanelEl = h("div", {
       id: "momo-settings-panel",
       style:
-        "position:fixed;left:0;top:0;width:260px;box-sizing:border-box;" +
+        "position:fixed;left:0;top:0;width:300px;max-height:calc(100vh - 24px);overflow-y:auto;box-sizing:border-box;" +
         "background:rgba(20,20,24,0.92);backdrop-filter:blur(24px) saturate(180%);" +
         "-webkit-backdrop-filter:blur(24px) saturate(180%);" +
         "border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:12px 14px;" +
@@ -386,9 +393,19 @@ export class Island {
     this.renderSettingsPanelContent();
   }
 
+  refreshSettingsPanel() {
+    if (this.settingsOpen) this.renderSettingsPanelContent();
+  }
+
   private renderSettingsPanelContent() {
     if (!this.settingsPanelEl) return;
+    this.stopShortcutRecording?.();
     clear(this.settingsPanelEl);
+
+    const sectionTitleStyle =
+      "font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:rgba(255,255,255,0.45);margin-top:12px;margin-bottom:6px;";
+    const rowStyle =
+      "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);margin-bottom:4px;";
 
     // Header
     const closeBtn = h(
@@ -414,10 +431,22 @@ export class Island {
       closeBtn.style.background = "transparent";
     });
 
+    const versionBadge = h(
+      "span",
+      {
+        style:
+          "font-size:10px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:0.2px;" +
+          "color:#e5c158;background:#0b0b0d;border:1px solid rgba(212,175,55,0.35);" +
+          "border-radius:999px;padding:1px 6px;line-height:1.3;",
+      },
+      State.version || "5.0.0",
+    );
+
     const headerTitle = h(
       "div",
-      { style: "display:flex;align-items:center;gap:6px;pointer-events:none;" },
+      { style: "display:flex;align-items:center;gap:8px;pointer-events:none;" },
       h("span", { style: "font-size:13px;font-weight:600;letter-spacing:-0.2px;color:#fff;" }, tl("Settings")),
+      versionBadge,
     );
 
     const header = h(
@@ -447,8 +476,8 @@ export class Island {
 
       const onPointerMove = (ev: PointerEvent) => {
         if (!this.settingsDragging || !this.settingsPanelEl) return;
-        const panelW = this.settingsPanelEl.offsetWidth || 260;
-        const panelH = this.settingsPanelEl.offsetHeight || 300;
+        const panelW = this.settingsPanelEl.offsetWidth || 300;
+        const panelH = this.settingsPanelEl.offsetHeight || 360;
         const maxX = Math.max(0, window.innerWidth - panelW);
         const maxY = Math.max(0, window.innerHeight - panelH);
         const left = clamp(ev.clientX - this.settingsDragOffset.x, 0, maxX);
@@ -471,124 +500,235 @@ export class Island {
       window.addEventListener("pointerup", onPointerUp);
     });
 
-    // Section 1: Sound
-    const soundTitle = h("div", {
-      style:
-        "font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:rgba(255,255,255,0.45);margin-top:10px;margin-bottom:6px;",
-      text: tl("Sound"),
-    });
+    // Section 1: General (Launch at startup + Language)
+    const generalTitle = h("div", { style: sectionTitleStyle, text: tl("General") });
 
-    const soundSwitch = h("button", {
-      class: State.settings.soundEnabled ? "switch on" : "switch",
+    const autostartSwitch = h("button", {
+      class: State.settings.autostart ? "switch on" : "switch",
       onclick: (e: Event) => {
         e.stopPropagation();
-        State.settings.soundEnabled = !State.settings.soundEnabled;
-        Sound.setEnabled(State.settings.soundEnabled);
+        State.settings.autostart = !State.settings.autostart;
         void Bridge.saveSettings(State.settings);
         State.notify();
         this.renderSettingsPanelContent();
       },
     });
-    const soundRow = h(
+    const autostartRow = h(
       "div",
-      {
-        style:
-          "display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);margin-bottom:4px;",
-      },
-      h("span", { style: "font-size:12px;font-weight:500;" }, tl("Sound")),
-      soundSwitch,
+      { style: rowStyle },
+      h("span", { style: "font-size:12px;font-weight:500;" }, tl("Launch at startup")),
+      autostartSwitch,
     );
 
-    const volumeInput = h("input", {
-      type: "range",
-      min: "0",
-      max: "0.2",
-      step: "0.005",
-      style: `width:90px;accent-color:#22C55E;opacity:${State.settings.soundEnabled ? "1" : "0.4"}`,
-      oninput: (e: Event) => {
-        const v = Number((e.target as HTMLInputElement).value);
-        State.settings.soundVolume = v;
-        Sound.setVolume(v);
-        void Bridge.saveSettings(State.settings);
-      },
-    }) as HTMLInputElement;
-    volumeInput.value = String(State.settings.soundVolume);
-
-    const volumeRow = h(
-      "div",
-      {
-        style:
-          "display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);",
-      },
-      h("span", { style: "font-size:12px;font-weight:500;color:rgba(255,255,255,0.7);" }, tl("Volume")),
-      volumeInput,
-    );
-
-    // Section 3: Island
-    const islandTitle = h("div", {
+    const langSelect = h("select", {
       style:
-        "font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:rgba(255,255,255,0.45);margin-top:10px;margin-bottom:6px;",
-      text: "Island",
+        "background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:6px;color:#fff;font-size:11.5px;padding:3px 6px;outline:none;cursor:pointer;",
+    }) as HTMLSelectElement;
+    langSelect.append(h("option", { value: "", text: t("System"), style: "background:#1a1a1e;color:#fff;" }));
+    for (const { code, name } of LANGUAGES) {
+      langSelect.append(h("option", { value: code, text: name, lang: code, style: "background:#1a1a1e;color:#fff;" }));
+    }
+    langSelect.value = LANGUAGES.some((l) => l.code === State.settings.language) ? State.settings.language : "";
+    langSelect.addEventListener("change", () => {
+      State.settings.language = langSelect.value;
+      void Bridge.saveSettings(State.settings);
+      setLanguage(resolveLanguage(State.settings.language, systemLanguages()));
+      this.renderSettingsPanelContent();
     });
+    const langRow = h(
+      "div",
+      { style: rowStyle },
+      h("span", { style: "font-size:12px;font-weight:500;" }, tl("Language")),
+      langSelect,
+    );
 
-    const hoverSwitch = h("button", {
-      class: State.settings.openOnHover ? "switch on" : "switch",
+    // Section 2: Shortcuts (3 shortcuts in compact card-row style with keycap buttons)
+    const resetShortcutsBtn = h("button", {
+      style:
+        "background:transparent;border:0;color:rgba(255,255,255,0.55);font-size:10.5px;cursor:pointer;padding:0;font-family:inherit;",
+      text: tl("Reset"),
       onclick: (e: Event) => {
         e.stopPropagation();
-        State.settings.openOnHover = !State.settings.openOnHover;
-        this.fsm.openOnHover = State.settings.openOnHover;
+        this.stopShortcutRecording?.();
+        State.settings.shortcuts = {};
         void Bridge.saveSettings(State.settings);
-        State.notify();
         this.renderSettingsPanelContent();
       },
     });
-    const hoverRow = h(
+    const shortcutsHeader = h(
       "div",
-      {
-        style:
-          "display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);margin-bottom:4px;",
-      },
-      h("span", { style: "font-size:12px;font-weight:500;" }, tl("Open on hover")),
-      hoverSwitch,
+      { style: "display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:6px;" },
+      h("div", { style: "font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:rgba(255,255,255,0.45);", text: tl("Shortcuts") }),
+      resetShortcutsBtn,
     );
 
-    const autoCloseRow = h(
-      "div",
-      {
-        style:
-          "display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);",
-      },
-      h("span", { style: "font-size:12px;font-weight:500;color:rgba(255,255,255,0.7);" }, tl("Auto-close")),
-      h("span", { style: "font-size:11px;color:rgba(255,255,255,0.5);font-variant-numeric:tabular-nums;" }, `${Math.round(State.settings.autoCloseInterval)}s`),
-    );
+    const shortcutFeedback = h("div", {});
+    const shortcutList = h("div", {});
 
-    // Section 4: Footer
-    const footer = h(
-      "div",
-      {
-        style:
-          "display:flex;justify-content:flex-end;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);",
-      },
-      h("button", {
-        class: "link-btn",
-        style: "background:transparent;border:0;color:#8e939c;font-size:11px;cursor:pointer;padding:2px 4px;",
-        text: tl("Settings…"),
+    const storeShortcut = (id: string, binding: Binding) => {
+      State.settings.shortcuts = { ...State.settings.shortcuts, [id]: binding };
+      void Bridge.saveSettings(State.settings);
+      this.renderSettingsPanelContent();
+    };
+
+    const startRecording = (id: string, binding: Binding, button: HTMLButtonElement) => {
+      this.stopShortcutRecording?.();
+      clear(shortcutFeedback);
+      button.classList.add("recording");
+      button.textContent = t("Press keys…");
+      void Bridge.focusWindow(true);
+      void Bridge.shortcutsSuspend(true);
+
+      const finish = () => {
+        window.removeEventListener("keydown", onKey, true);
+        window.removeEventListener("blur", finish);
+        this.stopShortcutRecording = null;
+        void Bridge.shortcutsSuspend(false);
+        void Bridge.focusWindow(false);
+      };
+
+      const onKey = (ev: KeyboardEvent) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const result = recordPress(ev);
+        switch (result.kind) {
+          case "pending":
+            return;
+          case "keys":
+            finish();
+            storeShortcut(id, { keys: result.keys, enabled: true });
+            return;
+          case "clear":
+            finish();
+            storeShortcut(id, { keys: "", enabled: binding.enabled });
+            return;
+          case "typesCharacter":
+            finish();
+            this.renderSettingsPanelContent();
+            shortcutFeedback.append(h("div", {
+              class: "notice warn",
+              text: t("{keys} types “{char}” on your keyboard, so it can't be a shortcut. Pick another key.", {
+                keys: displayKeys(result.keys),
+                char: result.typed,
+              }),
+            }));
+            return;
+          case "needsModifier":
+            shortcutFeedback.replaceChildren(h("div", {
+              class: "notice warn",
+              text: t("Hold Ctrl, Alt or the Windows key with it."),
+            }));
+            return;
+          case "unsupported":
+            shortcutFeedback.replaceChildren(h("div", {
+              class: "notice warn",
+              text: t("That key can't be used in a shortcut."),
+            }));
+            return;
+          case "cancel":
+            finish();
+            this.renderSettingsPanelContent();
+            return;
+        }
+      };
+
+      this.stopShortcutRecording = finish;
+      window.addEventListener("keydown", onKey, true);
+      window.addEventListener("blur", finish);
+    };
+
+    for (const d of SHORTCUTS) {
+      if (!d.ported) continue;
+      const binding = effective(d, State.settings.shortcuts);
+      const sw = h("button", {
+        class: binding.enabled ? "switch on" : "switch",
+        style: "flex-shrink:0;",
         onclick: (e: Event) => {
           e.stopPropagation();
-          void Bridge.openSettingsWindow();
+          storeShortcut(d.id, { keys: binding.keys, enabled: !binding.enabled });
         },
-      }),
+      });
+      const keycap = h("button", {
+        class: "keycap",
+        text: binding.keys ? displayKeys(binding.keys) : t("None"),
+      }) as HTMLButtonElement;
+      keycap.disabled = !binding.enabled;
+      keycap.addEventListener("click", (e: Event) => {
+        e.stopPropagation();
+        startRecording(d.id, binding, keycap);
+      });
+
+      const labelCol = h(
+        "div",
+        { style: "flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;" },
+        h("span", {
+          style: `font-size:11.5px;font-weight:500;opacity:${binding.enabled ? "1" : "0.5"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`,
+          text: t(SHORTCUT_TEXT[d.id]),
+        }),
+      );
+
+      shortcutList.append(h("div", { style: rowStyle }, sw, labelCol, keycap));
+    }
+
+    // 3rd shortcut: Escape to close the island
+    shortcutList.append(h(
+      "div",
+      { style: rowStyle },
+      h("span", { style: "flex:1;min-width:0;font-size:11.5px;font-weight:500;", text: tl("Close the island") }),
+      h("span", { class: "keycap static", text: "Esc" }),
+    ));
+
+    // Section 3: Troubleshooting (Reset all settings)
+    const troubleTitle = h("div", { style: sectionTitleStyle, text: tl("Troubleshooting") });
+    const resetAllBtn = h("button", {
+      style: this.confirmingReset
+        ? "background:rgba(239,68,68,0.22);border:1px solid rgba(239,68,68,0.5);border-radius:6px;color:#fca5a5;font-size:11px;font-weight:600;padding:4px 8px;cursor:pointer;font-family:inherit;"
+        : "background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:6px;color:#fca5a5;font-size:11px;font-weight:500;padding:4px 8px;cursor:pointer;font-family:inherit;",
+      text: this.confirmingReset ? tl("Click again to confirm") : tl("Reset All"),
+      onclick: (e: Event) => {
+        e.stopPropagation();
+        if (!this.confirmingReset) {
+          this.confirmingReset = true;
+          if (this.confirmResetTimer != null) window.clearTimeout(this.confirmResetTimer);
+          this.confirmResetTimer = window.setTimeout(() => {
+            this.confirmingReset = false;
+            this.confirmResetTimer = null;
+            this.refreshSettingsPanel();
+          }, 3000);
+          this.renderSettingsPanelContent();
+          return;
+        }
+        this.confirmingReset = false;
+        if (this.confirmResetTimer != null) {
+          window.clearTimeout(this.confirmResetTimer);
+          this.confirmResetTimer = null;
+        }
+        State.settings = { ...DEFAULT_SETTINGS };
+        void Bridge.saveSettings(State.settings);
+        this.applySettings();
+        setLanguage(resolveLanguage(State.settings.language, systemLanguages()));
+        Sound.play("pop");
+        State.notify();
+        this.renderSettingsPanelContent();
+      },
+    });
+    const resetRow = h(
+      "div",
+      { style: rowStyle },
+      h("span", { style: "font-size:12px;font-weight:500;" }, tl("Reset all settings")),
+      resetAllBtn,
     );
 
     this.settingsPanelEl.append(
       header,
-      soundTitle,
-      soundRow,
-      volumeRow,
-      islandTitle,
-      hoverRow,
-      autoCloseRow,
-      footer,
+      generalTitle,
+      autostartRow,
+      langRow,
+      shortcutsHeader,
+      shortcutList,
+      shortcutFeedback,
+      troubleTitle,
+      resetRow,
     );
   }
 
@@ -637,6 +777,12 @@ export class Island {
 
   closeSettingsPanel() {
     if (!this.settingsOpen) return;
+    this.stopShortcutRecording?.();
+    this.confirmingReset = false;
+    if (this.confirmResetTimer != null) {
+      window.clearTimeout(this.confirmResetTimer);
+      this.confirmResetTimer = null;
+    }
     this.settingsOpen = false;
     this.settingsPanelEl.style.display = "none";
     this.settingsPos = null;
@@ -683,7 +829,6 @@ export class Island {
         void Bridge.saveSettings(State.settings);
         State.notify();
       },
-      openSettingsWindow: () => void Bridge.openSettingsWindow(),
       toggleSettingsPanel: () => this.toggleSettingsPanel(),
       isSettingsOpen: () => this.settingsOpen,
       blip: () => Sound.play("blip"),

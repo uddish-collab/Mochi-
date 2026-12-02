@@ -28,6 +28,7 @@ export interface ShortcutHost {
   canLeaveIsland(): boolean;
   /** Momo out to the desktop, or home (DesktopMomoController.flyOutOrHome). */
   flyOutOrHome(): void;
+  toggleSettingsPanel?(): void;
   viewCommand(command: ViewCommand): void;
 }
 
@@ -80,7 +81,7 @@ export function runGlobalShortcut(host: ShortcutHost, action: string, resume: ()
 export function runIslandKey(host: ShortcutHost, action: IslandKeyAction) {
   switch (action.kind) {
     case "settings":
-      void Bridge.openSettingsWindow();
+      host.toggleSettingsPanel?.();
       break;
     case "pin":
       host.setPinned(!State.isPinned);

@@ -59,9 +59,7 @@ const fn action(id: &'static str, keys: &'static str, on: bool, ported: bool) ->
 /// Same order as `ShortcutAction.allCases`.
 pub const ACTIONS: &[ActionDef] = &[
     action("toggleIsland", "Ctrl+Alt+N", false, true),
-    action("muteToggle", "Ctrl+Alt+S", true, true),
-    action("desktopToggle", "Ctrl+Alt+D", true, true),
-    action("wardrobeToggle", "Ctrl+Alt+G", true, true),
+    action("toggleVisibility", "Ctrl+M", true, true),
 ];
 
 pub fn find(id: &str) -> Option<&'static ActionDef> {
@@ -75,10 +73,8 @@ pub fn find(id: &str) -> Option<&'static ActionDef> {
 pub fn description(id: &str) -> &'static str {
     use crate::i18n::n_;
     match id {
-        "toggleIsland" => n_("Open or close the island"),
-        "muteToggle" => n_("Mute or unmute Momo"),
-        "desktopToggle" => n_("Send Momo to the desktop"),
-        "wardrobeToggle" => n_("Open the wardrobe"),
+        "toggleIsland" => n_("Toggle island"),
+        "toggleVisibility" => n_("Hide or show Momo"),
         _ => "Momo",
     }
 }
@@ -306,11 +302,11 @@ pub fn plugin<R: Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
-/// Hands an action to the island.
+/// Hands an action to the island (or toggles window visibility directly).
 pub fn dispatch<R: Runtime>(app: &AppHandle<R>, action: &str) {
     crate::log::line(format!("shortcut {action}"));
-    if action == "wardrobeToggle" {
-        let _ = app.emit_to(WINDOW_LABEL, "open-wardrobe", ());
+    if action == "toggleVisibility" {
+        crate::visibility::toggle(app);
     } else {
         let _ = app.emit_to(WINDOW_LABEL, "shortcut", action.to_string());
     }
@@ -675,8 +671,8 @@ mod wayland {
 mod tests {
     use super::*;
 
-    const MAC_IDS: [&str; 4] = [
-        "toggleIsland", "muteToggle", "desktopToggle", "wardrobeToggle",
+    const MAC_IDS: [&str; 2] = [
+        "toggleIsland", "toggleVisibility",
     ];
 
     fn never(_: &Shortcut) -> Option<String> {
@@ -696,7 +692,11 @@ mod tests {
         for def in ACTIONS {
             let shortcut = parse(def.default_keys)
                 .unwrap_or_else(|| panic!("{} default does not parse", def.id));
-            assert!(is_altgr_like(&shortcut), "{} default is not Ctrl+Alt", def.id);
+            assert!(
+                shortcut.mods.intersects(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SUPER),
+                "{} default has no modifier",
+                def.id
+            );
         }
     }
 
@@ -773,51 +773,49 @@ mod tests {
     #[test]
     fn a_combination_used_twice_is_registered_once() {
         let mut stored = Bindings::new();
-        let same = Binding { keys: "Ctrl+Alt+S".into(), enabled: true };
-        stored.insert("desktopToggle".into(), same.clone());
+        let same = Binding { keys: "Ctrl+M".into(), enabled: true };
+        stored.insert("toggleIsland".into(), same.clone());
         let plan = plan(&stored, never);
-        let mute = plan.iter().find(|(d, _)| d.id == "muteToggle").unwrap();
-        let desktop = plan.iter().find(|(d, _)| d.id == "desktopToggle").unwrap();
-        assert!(mute.1.is_ok());
-        assert_eq!(desktop.1.as_ref().unwrap_err().status, Status::Duplicate);
+        let island = plan.iter().find(|(d, _)| d.id == "toggleIsland").unwrap();
+        let vis = plan.iter().find(|(d, _)| d.id == "toggleVisibility").unwrap();
+        assert!(island.1.is_ok());
+        assert_eq!(vis.1.as_ref().unwrap_err().status, Status::Duplicate);
 
         // Same key, other modifiers: not a duplicate.
-        stored.insert("desktopToggle".into(), Binding { keys: "Ctrl+Shift+S".into(), enabled: true });
+        stored.insert("toggleIsland".into(), Binding { keys: "Ctrl+Shift+M".into(), enabled: true });
         let plan = super::plan(&stored, never);
-        assert!(plan.iter().all(|(d, o)| o.is_ok() || !d.ported || d.id == "toggleIsland"));
+        assert!(plan.iter().all(|(d, o)| o.is_ok() || !d.ported));
 
         // A disabled action doesn't hold its keys.
-        stored.insert("muteToggle".into(), Binding { keys: "Ctrl+Alt+S".into(), enabled: false });
-        stored.insert("desktopToggle".into(), same);
+        stored.insert("toggleIsland".into(), Binding { keys: "Ctrl+M".into(), enabled: false });
+        stored.insert("toggleVisibility".into(), same);
         let plan = super::plan(&stored, never);
-        let desktop = plan.iter().find(|(d, _)| d.id == "desktopToggle").unwrap();
-        assert!(desktop.1.is_ok());
+        let vis = plan.iter().find(|(d, _)| d.id == "toggleVisibility").unwrap();
+        assert!(vis.1.is_ok());
     }
 
     #[test]
     fn a_combination_that_types_a_character_is_not_registered() {
-        let euro = |s: &Shortcut| (s.key == Code::KeyS).then(|| "ś".to_string());
+        let euro = |s: &Shortcut| (s.key == Code::KeyM).then(|| "µ".to_string());
         let plan = plan(&Bindings::new(), euro);
-        let mute = plan.iter().find(|(d, _)| d.id == "muteToggle").unwrap();
-        let refused = mute.1.as_ref().unwrap_err();
+        let vis = plan.iter().find(|(d, _)| d.id == "toggleVisibility").unwrap();
+        let refused = vis.1.as_ref().unwrap_err();
         assert_eq!(refused.status, Status::TypesCharacter);
-        assert_eq!(refused.typed.as_deref(), Some("ś"));
+        assert_eq!(refused.typed.as_deref(), Some("µ"));
     }
 
     #[test]
     fn stored_bindings_override_the_defaults_and_the_rest_fall_back() {
         let mut stored = Bindings::new();
-        stored.insert("wardrobeToggle".into(), Binding { keys: "Ctrl+Shift+K".into(), enabled: true });
-        stored.insert("muteToggle".into(), Binding { keys: String::new(), enabled: true });
-        let wardrobe = effective(find("wardrobeToggle").unwrap(), &stored);
-        assert_eq!(wardrobe.keys, "Ctrl+Shift+K");
-        let desktop = effective(find("desktopToggle").unwrap(), &stored);
-        assert_eq!(desktop, Binding { keys: "Ctrl+Alt+D".into(), enabled: true });
-        let toggle = effective(find("toggleIsland").unwrap(), &stored);
-        assert!(!toggle.enabled);
+        stored.insert("toggleIsland".into(), Binding { keys: "Ctrl+Shift+K".into(), enabled: true });
+        stored.insert("toggleVisibility".into(), Binding { keys: String::new(), enabled: true });
+        let island = effective(find("toggleIsland").unwrap(), &stored);
+        assert_eq!(island, Binding { keys: "Ctrl+Shift+K".into(), enabled: true });
+        let vis = effective(find("toggleVisibility").unwrap(), &stored);
+        assert_eq!(vis, Binding { keys: String::new(), enabled: true });
         let plan = plan(&stored, never);
-        let mute = plan.iter().find(|(d, _)| d.id == "muteToggle").unwrap();
-        assert_eq!(mute.1.as_ref().unwrap_err().status, Status::Off);
+        let vis_plan = plan.iter().find(|(d, _)| d.id == "toggleVisibility").unwrap();
+        assert_eq!(vis_plan.1.as_ref().unwrap_err().status, Status::Off);
     }
 
     // testLoadSaveRoundTrip
@@ -836,11 +834,10 @@ mod tests {
     #[test]
     fn the_command_line_names_an_action() {
         let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(from_args(&args(&["coucou", "--shortcut", "muteToggle"])), Some("muteToggle"));
-        assert_eq!(from_args(&args(&["coucou", "--shortcut", "wardrobeToggle"])), Some("wardrobeToggle"));
+        assert_eq!(from_args(&args(&["coucou", "--shortcut", "toggleVisibility"])), Some("toggleVisibility"));
+        assert_eq!(from_args(&args(&["coucou", "--shortcut", "toggleIsland"])), Some("toggleIsland"));
         assert_eq!(from_args(&args(&["coucou", "--shortcut"])), None);
         assert_eq!(from_args(&args(&["coucou", "--shortcut", "rm -rf"])), None);
-        assert_eq!(from_args(&args(&["coucou", "--shortcut", "desktopToggle"])), Some("desktopToggle"));
         assert_eq!(from_args(&args(&["coucou", "--shortcut", "openChat"])), None);
         assert_eq!(from_args(&args(&["coucou", "--shortcut", "attachFrontWindow"])), None);
         assert_eq!(from_args(&args(&["coucou"])), None);

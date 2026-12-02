@@ -36,7 +36,7 @@ class DesktopMomo {
   private mode: DesktopMode = "off";
 
   private snap: DesktopSnapshot = {
-    state: "idle", bodyColor: null, outfit: "none", soundEnabled: true, soundVolume: 0.12, paused: false,
+    state: "idle", bodyColor: null, outfit: "none", soundEnabled: true, soundVolume: 1, paused: false,
   };
 
   private visible = false;
