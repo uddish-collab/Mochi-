@@ -4,7 +4,7 @@
 // There is no notch on a PC, so the island is a black shape drawn at the top
 // centre of the main display inside a borderless, transparent, always-on-top
 // window that never takes focus. While the island is awake that window covers
-// the whole display, so nothing drawn in it (the island, Mochi, the to-do
+// the whole display, so nothing drawn in it (the island, Momo, the to-do
 // widget) can ever be clipped at an edge; click-through keeps everything
 // outside the drawn shapes pointing at whatever is underneath.
 

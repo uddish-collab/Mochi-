@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "Mochi"
+name = "Momo"
 version = "3.0.0"
 dependencies = [
  "keyring",

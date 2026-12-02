@@ -39,7 +39,7 @@ test("English is the key itself, other languages come from either table", () => 
   assert.equal(t("Allow"), "Allow");
   inLanguage("fr", () => {
     assert.equal(t("Allow"), "Autoriser"); // the Mac's catalog
-    assert.equal(t("Settings — Mochi"), "Réglages — Mochi"); // extra.json
+    assert.equal(t("Settings — Momo"), "Réglages — Momo"); // extra.json
   });
   inLanguage("zh-Hans", () => assert.equal(t("Cancel"), "取消"));
 });
@@ -47,7 +47,7 @@ test("English is the key itself, other languages come from either table", () => 
 test("a string nobody translated falls back to its English text", () => {
   inLanguage("ru", () => {
     assert.equal(t("Some brand new sentence."), "Some brand new sentence.");
-    assert.equal(t("Hello {name}", { name: "Mochi" }), "Hello Mochi");
+    assert.equal(t("Hello {name}", { name: "Momo" }), "Hello Momo");
   });
 });
 
@@ -221,7 +221,7 @@ test("every string the code shows is translated in every language", () => {
 test("lookup() answers from the merged tables", () => {
   assert.equal(lookup("Allow", "en"), undefined);
   assert.equal(lookup("Allow", "pt-BR"), "Permitir");
-  assert.equal(lookup("Settings — Mochi", "fr"), "Réglages — Mochi");
+  assert.equal(lookup("Settings — Momo", "fr"), "Réglages — Momo");
 });
 
 // ── No English left outside t() ───────────────────────────────────────────────
@@ -230,7 +230,7 @@ test("lookup() answers from the merged tables", () => {
 // upload canvas or the recap that is exactly a translated string, and is not
 // the argument of t() / tl() / tn() / N_(), is English that would stay English.
 
-const CHECKED = ["src/views", "src/settings", "src/island", "src/mochi/wardrobe.ts", "src/main.ts"];
+const CHECKED = ["src/views", "src/settings", "src/island", "src/momo/wardrobe.ts", "src/main.ts"];
 /** Literals that are a translated word but are values in the code, not text on screen. */
 const NOT_TEXT = new Set([
   "file", // the kind of a chat context: { kind: "file" }

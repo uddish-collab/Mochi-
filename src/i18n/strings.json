@@ -955,16 +955,16 @@
    "ru": "Черновик",
    "id": "Draf"
   },
-  "Drop a file named like one of Mochi's sounds (finish.wav, approval.mp3, greet.m4a…) in the sounds folder to replace it, then Reload.": {
-   "zh-Hans": "在声音文件夹中放入与 Mochi 某个声音同名的文件（finish.wav、approval.mp3、greet.m4a…）即可替换它，然后重新载入。",
-   "hi": "Mochi की किसी साउंड के नाम वाली फ़ाइल (finish.wav, approval.mp3, greet.m4a…) साउंड फ़ोल्डर में रखें, वह उसकी जगह ले लेगी; फिर Reload करें।",
-   "es": "Deja en la carpeta de sonidos un archivo con el nombre de uno de los sonidos de Mochi (finish.wav, approval.mp3, greet.m4a…) para reemplazarlo y luego recarga.",
-   "ar": "ضع في مجلد الأصوات ملفًا يحمل اسم أحد أصوات Mochi (finish.wav وapproval.mp3 وgreet.m4a…) ليحل محله، ثم أعد التحميل.",
-   "fr": "Déposez dans le dossier des sons un fichier nommé comme l'un des sons de Mochi (finish.wav, approval.mp3, greet.m4a…) pour le remplacer, puis rechargez.",
-   "bn": "Mochi-র কোনো সাউন্ডের নামে একটি ফাইল (finish.wav, approval.mp3, greet.m4a…) সাউন্ড ফোল্ডারে রাখুন, সেটি বদলে যাবে; তারপর Reload করুন।",
-   "pt-BR": "Coloque na pasta de sons um arquivo com o nome de um dos sons do Mochi (finish.wav, approval.mp3, greet.m4a…) para substituí-lo e depois recarregue.",
-   "ru": "Положите в папку звуков файл с именем одного из звуков Mochi (finish.wav, approval.mp3, greet.m4a…), чтобы заменить его, затем перезагрузите.",
-   "id": "Taruh file bernama seperti salah satu suara Mochi (finish.wav, approval.mp3, greet.m4a…) di folder suara untuk menggantinya, lalu muat ulang."
+  "Drop a file named like one of Momo's sounds (finish.wav, approval.mp3, greet.m4a…) in the sounds folder to replace it, then Reload.": {
+   "zh-Hans": "在声音文件夹中放入与 Momo 某个声音同名的文件（finish.wav、approval.mp3、greet.m4a…）即可替换它，然后重新载入。",
+   "hi": "Momo की किसी साउंड के नाम वाली फ़ाइल (finish.wav, approval.mp3, greet.m4a…) साउंड फ़ोल्डर में रखें, वह उसकी जगह ले लेगी; फिर Reload करें।",
+   "es": "Deja en la carpeta de sonidos un archivo con el nombre de uno de los sonidos de Momo (finish.wav, approval.mp3, greet.m4a…) para reemplazarlo y luego recarga.",
+   "ar": "ضع في مجلد الأصوات ملفًا يحمل اسم أحد أصوات Momo (finish.wav وapproval.mp3 وgreet.m4a…) ليحل محله، ثم أعد التحميل.",
+   "fr": "Déposez dans le dossier des sons un fichier nommé comme l'un des sons de Momo (finish.wav, approval.mp3, greet.m4a…) pour le remplacer, puis rechargez.",
+   "bn": "Momo-র কোনো সাউন্ডের নামে একটি ফাইল (finish.wav, approval.mp3, greet.m4a…) সাউন্ড ফোল্ডারে রাখুন, সেটি বদলে যাবে; তারপর Reload করুন।",
+   "pt-BR": "Coloque na pasta de sons um arquivo com o nome de um dos sons do Momo (finish.wav, approval.mp3, greet.m4a…) para substituí-lo e depois recarregue.",
+   "ru": "Положите в папку звуков файл с именем одного из звуков Momo (finish.wav, approval.mp3, greet.m4a…), чтобы заменить его, затем перезагрузите.",
+   "id": "Taruh file bernama seperti salah satu suara Momo (finish.wav, approval.mp3, greet.m4a…) di folder suara untuk menggantinya, lalu muat ulang."
   },
   "Drop a file or window, or ask me anything.": {
    "zh-Hans": "拖入文件或窗口，或问我任何问题。",
@@ -1769,16 +1769,16 @@
    "ru": "Получатель не указан.",
    "id": "Penerima tidak ada."
   },
-  "Mochi to desktop on/off": {
-   "zh-Hans": "Mochi 桌面开/关",
-   "hi": "Mochi डेस्कटॉप पर चालू / बंद",
-   "es": "Mochi en el escritorio sí / no",
-   "ar": "Mochi على / إيقاف سطح المكتب",
-   "fr": "Mochi sur le bureau oui / non",
-   "bn": "Mochi ডেস্কটপে চালু / বন্ধ",
-   "pt-BR": "Mochi na área de trabalho sim / não",
-   "ru": "Mochi на рабочем столе вкл / выкл",
-   "id": "Mochi di desktop ya / tidak"
+  "Momo to desktop on/off": {
+   "zh-Hans": "Momo 桌面开/关",
+   "hi": "Momo डेस्कटॉप पर चालू / बंद",
+   "es": "Momo en el escritorio sí / no",
+   "ar": "Momo على / إيقاف سطح المكتب",
+   "fr": "Momo sur le bureau oui / non",
+   "bn": "Momo ডেস্কটপে চালু / বন্ধ",
+   "pt-BR": "Momo na área de trabalho sim / não",
+   "ru": "Momo на рабочем столе вкл / выкл",
+   "id": "Momo di desktop ya / tidak"
   },
   "Model": {
    "zh-Hans": "模型",
@@ -1802,16 +1802,16 @@
    "ru": "ID модели (напр. claude-sonnet-4-6)",
    "id": "ID model (mis. claude-sonnet-4-6)"
   },
-  "Move Mochi to my iPhone's Dynamic Island when my Mac is locked": {
-   "zh-Hans": "Mac 锁定时将 Mochi 移至我 iPhone 的灵动岛",
-   "hi": "Mac लॉक होने पर Mochi को मेरे iPhone की Dynamic Island पर ले जाएं",
-   "es": "Mover a Mochi a la Dynamic Island de mi iPhone cuando mi Mac esté bloqueado",
-   "ar": "نقل Mochi إلى Dynamic Island في iPhone عند إغلاق Mac",
-   "fr": "Déplacer Mochi vers la Dynamic Island de mon iPhone quand mon Mac est verrouillé",
-   "bn": "Mac লক থাকলে Mochi-কে আমার iPhone-এর Dynamic Island-এ নিয়ে যান",
-   "pt-BR": "Mover o Mochi para a Dynamic Island do meu iPhone quando meu Mac estiver bloqueado",
-   "ru": "Переносить Mochi на Dynamic Island моего iPhone, когда Mac заблокирован",
-   "id": "Pindahkan Mochi ke Dynamic Island iPhone saya saat Mac terkunci"
+  "Move Momo to my iPhone's Dynamic Island when my Mac is locked": {
+   "zh-Hans": "Mac 锁定时将 Momo 移至我 iPhone 的灵动岛",
+   "hi": "Mac लॉक होने पर Momo को मेरे iPhone की Dynamic Island पर ले जाएं",
+   "es": "Mover a Momo a la Dynamic Island de mi iPhone cuando mi Mac esté bloqueado",
+   "ar": "نقل Momo إلى Dynamic Island في iPhone عند إغلاق Mac",
+   "fr": "Déplacer Momo vers la Dynamic Island de mon iPhone quand mon Mac est verrouillé",
+   "bn": "Mac লক থাকলে Momo-কে আমার iPhone-এর Dynamic Island-এ নিয়ে যান",
+   "pt-BR": "Mover o Momo para a Dynamic Island do meu iPhone quando meu Mac estiver bloqueado",
+   "ru": "Переносить Momo на Dynamic Island моего iPhone, когда Mac заблокирован",
+   "id": "Pindahkan Momo ke Dynamic Island iPhone saya saat Mac terkunci"
   },
   "Muse Code hooks": {
    "zh-Hans": "Muse Code 钩子",

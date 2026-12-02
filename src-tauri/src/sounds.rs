@@ -1,4 +1,4 @@
-// Your own sounds: a file named like one of Mochi's sounds in the sounds folder
+// Your own sounds: a file named like one of Momo's sounds in the sounds folder
 // replaces it (finish.wav, approval.mp3, greet.m4a…), as on the Mac
 // (SoundEngine.customFolder). The folder is platform::config_dir()/sounds:
 // ~/.config/coucou/sounds on Linux, %APPDATA%\Coucou\sounds on Windows.

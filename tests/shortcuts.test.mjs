@@ -246,7 +246,7 @@ beforeEach(() => {
   State.stateOverride = null;
   State.chatHistory = [];
   State.settings = { ...DEFAULT_SETTINGS };
-  State.mochiOnDesktop = false;
+  State.momoOnDesktop = false;
   State.cardSelection = null;
   State.cardItemCount = 0;
   desktopSupported = true;
@@ -296,7 +296,7 @@ test("the island toggle opens with the keyboard, and closes an open island", () 
   assert.deepEqual(did, ["collapse"]);
 });
 
-test("mute flips the sound, saves it, and Mochi reacts", () => {
+test("mute flips the sound, saves it, and Momo reacts", () => {
   runGlobalShortcut(host, "muteToggle", resume);
   assert.equal(State.settings.soundEnabled, false);
   assert.equal(sent("save_settings").at(-1).settings.soundEnabled, false);
@@ -305,18 +305,18 @@ test("mute flips the sound, saves it, and Mochi reacts", () => {
   assert.deepEqual(did, ["emote:annoyed", "emote:happy"]);
 });
 
-test("the desktop shortcut sends Mochi out, lifting Pause, and brings him home", () => {
+test("the desktop shortcut sends Momo out, lifting Pause, and brings him home", () => {
   runGlobalShortcut(host, "desktopToggle", resume);
   assert.deepEqual(did, ["resume", "desktop"]);
   // Out there already: home, and Pause stays as it is.
   did = [];
-  State.mochiOnDesktop = true;
+  State.momoOnDesktop = true;
   runGlobalShortcut(host, "desktopToggle", resume);
   assert.deepEqual(did, ["desktop"]);
   assert.deepEqual(calls, []);
 });
 
-test("where Mochi can't leave the island (GNOME on Wayland), he says so", () => {
+test("where Momo can't leave the island (GNOME on Wayland), he says so", () => {
   desktopSupported = false;
   runGlobalShortcut(host, "desktopToggle", resume);
   assert.deepEqual(did, ["emote:annoyed"]);

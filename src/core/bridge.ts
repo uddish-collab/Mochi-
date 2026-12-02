@@ -15,7 +15,7 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T |
   try {
     return await invoke<T>(cmd, args);
   } catch (err) {
-    console.error(`[mochi] ${cmd} failed`, err);
+    console.error(`[momo] ${cmd} failed`, err);
     return null;
   }
 }
@@ -76,25 +76,25 @@ export const Bridge = {
   /** Lets go of every global shortcut while Settings records a new one. */
   shortcutsSuspend: (suspended: boolean) => call<void>("shortcuts_suspend", { suspended }),
 
-  // ── Mochi on the desktop (src-tauri/src/desktop.rs) ───────────────────────
-  desktopInfo: () => call<DesktopInfo>("desktop_mochi_info"),
+  // ── Momo on the desktop (src-tauri/src/desktop.rs) ───────────────────────
+  desktopInfo: () => call<DesktopInfo>("desktop_momo_info"),
   /** Dragged out of the island: (x, y) is the pointer in island-window coordinates. */
-  desktopPickUp: (x: number, y: number) => call<boolean>("desktop_mochi_pick_up", { x, y }),
+  desktopPickUp: (x: number, y: number) => call<boolean>("desktop_momo_pick_up", { x, y }),
   /** Linux: the pointer moved during that drag (Windows carries him from Rust). */
-  desktopCarry: (x: number, y: number) => call<void>("desktop_mochi_carry", { x, y }),
-  desktopCarryEnd: (x: number, y: number) => call<void>("desktop_mochi_carry_end", { x, y }),
-  /** A drag started on the desktop Mochi; resolves to his top-left corner. */
-  desktopDragBegin: () => call<[number, number] | null>("desktop_mochi_drag_begin"),
+  desktopCarry: (x: number, y: number) => call<void>("desktop_momo_carry", { x, y }),
+  desktopCarryEnd: (x: number, y: number) => call<void>("desktop_momo_carry_end", { x, y }),
+  /** A drag started on the desktop Momo; resolves to his top-left corner. */
+  desktopDragBegin: () => call<[number, number] | null>("desktop_momo_drag_begin"),
   /** X11: top-left corner, physical pixels. */
-  desktopDragMove: (x: number, y: number) => call<void>("desktop_mochi_drag_move", { x, y }),
-  desktopDragEnd: (x: number, y: number) => call<void>("desktop_mochi_drag_end", { x, y }),
+  desktopDragMove: (x: number, y: number) => call<void>("desktop_momo_drag_move", { x, y }),
+  desktopDragEnd: (x: number, y: number) => call<void>("desktop_momo_drag_end", { x, y }),
   /** From the island to his spot. False: no spot on any connected display.
    *  `anywhere`: the first-visit corner then, rather than staying home. */
-  desktopFlyOut: (anywhere = false) => call<boolean>("desktop_mochi_fly_out", { anywhere }),
+  desktopFlyOut: (anywhere = false) => call<boolean>("desktop_momo_fly_out", { anywhere }),
   /** To the island, then hidden. `forget`: he lives in the island again. */
-  desktopFlyHome: (forget: boolean) => call<boolean>("desktop_mochi_fly_home", { forget }),
+  desktopFlyHome: (forget: boolean) => call<boolean>("desktop_momo_fly_home", { forget }),
   /** Asleep, the cursor poll stops. */
-  desktopSetAsleep: (asleep: boolean) => call<void>("desktop_mochi_set_asleep", { asleep }),
+  desktopSetAsleep: (asleep: boolean) => call<void>("desktop_momo_set_asleep", { asleep }),
 
 };
 
@@ -115,7 +115,7 @@ export interface ShortcutsReport {
   portal?: "pending" | "active" | null;
 }
 
-/** How the desktop Mochi's window works here (platform::DesktopMode). */
+/** How the desktop Momo's window works here (platform::DesktopMode). */
 export type DesktopMode = "poll" | "window" | "layer" | "off";
 
 export interface DesktopInfo {
@@ -124,13 +124,13 @@ export interface DesktopInfo {
   onDesktop: boolean;
 }
 
-/** An event for one window only (island ⇄ desktop Mochi). Never throws. */
+/** An event for one window only (island ⇄ desktop Momo). Never throws. */
 export async function emitToWindow(label: string, event: string, payload?: unknown) {
   if (!IS_TAURI) return;
   try {
     await emitTo(label, event, payload);
   } catch (err) {
-    console.error(`[mochi] emit ${event} failed`, err);
+    console.error(`[momo] emit ${event} failed`, err);
   }
 }
 

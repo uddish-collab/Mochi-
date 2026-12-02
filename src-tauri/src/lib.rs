@@ -1,4 +1,4 @@
-// Mochi for Windows — app wiring and the commands the island calls.
+// Momo for Windows — app wiring and the commands the island calls.
 
 mod desktop;
 mod i18n;
@@ -57,10 +57,10 @@ fn save_settings(app: AppHandle, shared: State<Shared>, settings: Settings) {
         let mut current = shared.settings.lock().unwrap();
         let screen_changed = current.screen != settings.screen;
         let shortcuts_changed = current.shortcuts != settings.shortcuts;
-        // Where Mochi sits on the desktop is desktop.rs's to say, not a webview's.
+        // Where Momo sits on the desktop is desktop.rs's to say, not a webview's.
         let mut settings = settings.clone();
-        settings.desktop_mochi = current.desktop_mochi.clone();
-        // Mochi always starts with the computer: whatever a webview sends back
+        settings.desktop_momo = current.desktop_momo.clone();
+        // Momo always starts with the computer: whatever a webview sends back
         // can't say otherwise.
         settings.autostart = true;
         *current = settings;
@@ -100,7 +100,7 @@ fn set_system_languages(app: AppHandle, languages: Vec<String>) {
 fn language_changed(app: &AppHandle) {
     tray::retitle(app);
     if let Some(window) = app.get_webview_window("settings") {
-        let _ = window.set_title(&i18n::t("Settings — Mochi"));
+        let _ = window.set_title(&i18n::t("Settings — Momo"));
     }
 }
 
@@ -221,7 +221,7 @@ fn create_settings_window(app: &AppHandle) {
     let url = settings_page_url(app);
     match WebviewWindowBuilder::new(app, "settings", url)
         .additional_browser_args(BROWSER_ARGS)
-        .title(i18n::t("Settings — Mochi"))
+        .title(i18n::t("Settings — Momo"))
         .inner_size(560.0, 680.0)
         .min_inner_size(460.0, 480.0)
         .resizable(true)
@@ -302,16 +302,16 @@ pub fn run() {
             open_settings_window,
             shortcuts_status,
             shortcuts_suspend,
-            desktop::desktop_mochi_info,
-            desktop::desktop_mochi_pick_up,
-            desktop::desktop_mochi_carry,
-            desktop::desktop_mochi_carry_end,
-            desktop::desktop_mochi_drag_begin,
-            desktop::desktop_mochi_drag_move,
-            desktop::desktop_mochi_drag_end,
-            desktop::desktop_mochi_fly_out,
-            desktop::desktop_mochi_fly_home,
-            desktop::desktop_mochi_set_asleep,
+            desktop::desktop_momo_info,
+            desktop::desktop_momo_pick_up,
+            desktop::desktop_momo_carry,
+            desktop::desktop_momo_carry_end,
+            desktop::desktop_momo_drag_begin,
+            desktop::desktop_momo_drag_move,
+            desktop::desktop_momo_drag_end,
+            desktop::desktop_momo_fly_out,
+            desktop::desktop_momo_fly_home,
+            desktop::desktop_momo_set_asleep,
             sounds::custom_sounds,
             sounds::custom_sound,
             sounds::reveal_sounds_folder,
@@ -323,7 +323,7 @@ pub fn run() {
             // Before the island: see create_settings_window.
             create_settings_window(&handle);
                         
-            // Same rule for Mochi's desktop window.
+            // Same rule for Momo's desktop window.
             desktop::setup(&handle);
 
             if let Some(win) = island::window(&handle) {
@@ -334,7 +334,7 @@ pub fn run() {
             // At boot the desktop can still be settling (taskbar, display layout),
             // and a window shown that early may be left hidden, minimised or sized
             // for a display that then changed. Show it again once things have
-            // calmed down, unless the user has hidden Mochi themselves meanwhile.
+            // calmed down, unless the user has hidden Momo themselves meanwhile.
             let settle = handle.clone();
             std::thread::spawn(move || {
                 for wait_ms in [800u64, 1700, 3500] {
@@ -366,7 +366,7 @@ pub fn run() {
             gate.set_active(true);
             island::spawn_cursor_poll(handle.clone(), gate.clone());
 
-            log::line(format!("--- Mochi {} started ---", env!("CARGO_PKG_VERSION")));
+            log::line(format!("--- Momo {} started ---", env!("CARGO_PKG_VERSION")));
             shortcuts::apply(&handle, &loaded.shortcuts);
             // After the other shortcuts, so applying them can't undo ours.
             visibility::register(&handle);
@@ -380,5 +380,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Mochi");
+        .expect("error while running Momo");
 }

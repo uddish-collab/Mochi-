@@ -20,8 +20,8 @@ import { N_ } from "../i18n/i18n";
 
 export const SHORTCUT_TEXT = {
   toggleIsland: N_("Open or close the island"),
-  muteToggle: N_("Mute or unmute Mochi"),
-  desktopToggle: N_("Send Mochi to the desktop"),
+  muteToggle: N_("Mute or unmute Momo"),
+  desktopToggle: N_("Send Momo to the desktop"),
   wardrobeToggle: N_("Open the wardrobe"),
   island: {
     settings: N_("Open Settings"),

@@ -17,9 +17,9 @@
 // on E, Q, M, W, C and on every digit and most punctuation keys:
 //
 //   Ctrl+Alt+Space   open the chat           Ctrl+Alt+→ / ←  next / previous pill
-//   Ctrl+Alt+A       waiting permission      Ctrl+Alt+S      mute Mochi
+//   Ctrl+Alt+A       waiting permission      Ctrl+Alt+S      mute Momo
 //   Ctrl+Alt+T       open the terminal       Ctrl+Alt+G      wardrobe
-//   Ctrl+Alt+D       Mochi to the desktop, or home again (the Mac's ⌃⌥D)
+//   Ctrl+Alt+D       Momo to the desktop, or home again (the Mac's ⌃⌥D)
 //   Ctrl+Alt+N       open / close the island (off by default, as on the Mac)
 //
 // ⌃⌥[ and ⌃⌥] became the arrows (brackets are AltGr characters almost
@@ -76,10 +76,10 @@ pub fn description(id: &str) -> &'static str {
     use crate::i18n::n_;
     match id {
         "toggleIsland" => n_("Open or close the island"),
-        "muteToggle" => n_("Mute or unmute Mochi"),
-        "desktopToggle" => n_("Send Mochi to the desktop"),
+        "muteToggle" => n_("Mute or unmute Momo"),
+        "desktopToggle" => n_("Send Momo to the desktop"),
         "wardrobeToggle" => n_("Open the wardrobe"),
-        _ => "Mochi",
+        _ => "Momo",
     }
 }
 
@@ -675,9 +675,8 @@ mod wayland {
 mod tests {
     use super::*;
 
-    const MAC_IDS: [&str; 10] = [
-        "toggleIsland", "openChat", "goToAlert", "jumpToTerminal", "attachFrontWindow",
-        "nextPill", "prevPill", "muteToggle", "desktopToggle", "wardrobeToggle",
+    const MAC_IDS: [&str; 4] = [
+        "toggleIsland", "muteToggle", "desktopToggle", "wardrobeToggle",
     ];
 
     fn never(_: &Shortcut) -> Option<String> {
@@ -774,46 +773,46 @@ mod tests {
     #[test]
     fn a_combination_used_twice_is_registered_once() {
         let mut stored = Bindings::new();
-        let same = Binding { keys: "Ctrl+Alt+A".into(), enabled: true };
-        stored.insert("jumpToTerminal".into(), same.clone());
+        let same = Binding { keys: "Ctrl+Alt+S".into(), enabled: true };
+        stored.insert("desktopToggle".into(), same.clone());
         let plan = plan(&stored, never);
-        let alert = plan.iter().find(|(d, _)| d.id == "goToAlert").unwrap();
-        let term = plan.iter().find(|(d, _)| d.id == "jumpToTerminal").unwrap();
-        assert!(alert.1.is_ok());
-        assert_eq!(term.1.as_ref().unwrap_err().status, Status::Duplicate);
+        let mute = plan.iter().find(|(d, _)| d.id == "muteToggle").unwrap();
+        let desktop = plan.iter().find(|(d, _)| d.id == "desktopToggle").unwrap();
+        assert!(mute.1.is_ok());
+        assert_eq!(desktop.1.as_ref().unwrap_err().status, Status::Duplicate);
 
         // Same key, other modifiers: not a duplicate.
-        stored.insert("jumpToTerminal".into(), Binding { keys: "Ctrl+Shift+A".into(), enabled: true });
+        stored.insert("desktopToggle".into(), Binding { keys: "Ctrl+Shift+S".into(), enabled: true });
         let plan = super::plan(&stored, never);
         assert!(plan.iter().all(|(d, o)| o.is_ok() || !d.ported || d.id == "toggleIsland"));
 
         // A disabled action doesn't hold its keys.
-        stored.insert("goToAlert".into(), Binding { keys: "Ctrl+Alt+A".into(), enabled: false });
-        stored.insert("jumpToTerminal".into(), same);
+        stored.insert("muteToggle".into(), Binding { keys: "Ctrl+Alt+S".into(), enabled: false });
+        stored.insert("desktopToggle".into(), same);
         let plan = super::plan(&stored, never);
-        let term = plan.iter().find(|(d, _)| d.id == "jumpToTerminal").unwrap();
-        assert!(term.1.is_ok());
+        let desktop = plan.iter().find(|(d, _)| d.id == "desktopToggle").unwrap();
+        assert!(desktop.1.is_ok());
     }
 
     #[test]
     fn a_combination_that_types_a_character_is_not_registered() {
-        let euro = |s: &Shortcut| (s.key == Code::KeyA).then(|| "ą".to_string());
+        let euro = |s: &Shortcut| (s.key == Code::KeyS).then(|| "ś".to_string());
         let plan = plan(&Bindings::new(), euro);
-        let alert = plan.iter().find(|(d, _)| d.id == "goToAlert").unwrap();
-        let refused = alert.1.as_ref().unwrap_err();
+        let mute = plan.iter().find(|(d, _)| d.id == "muteToggle").unwrap();
+        let refused = mute.1.as_ref().unwrap_err();
         assert_eq!(refused.status, Status::TypesCharacter);
-        assert_eq!(refused.typed.as_deref(), Some("ą"));
+        assert_eq!(refused.typed.as_deref(), Some("ś"));
     }
 
     #[test]
     fn stored_bindings_override_the_defaults_and_the_rest_fall_back() {
         let mut stored = Bindings::new();
-        stored.insert("openChat".into(), Binding { keys: "Ctrl+Shift+K".into(), enabled: true });
+        stored.insert("wardrobeToggle".into(), Binding { keys: "Ctrl+Shift+K".into(), enabled: true });
         stored.insert("muteToggle".into(), Binding { keys: String::new(), enabled: true });
-        let chat = effective(find("openChat").unwrap(), &stored);
-        assert_eq!(chat.keys, "Ctrl+Shift+K");
-        let alert = effective(find("goToAlert").unwrap(), &stored);
-        assert_eq!(alert, Binding { keys: "Ctrl+Alt+A".into(), enabled: true });
+        let wardrobe = effective(find("wardrobeToggle").unwrap(), &stored);
+        assert_eq!(wardrobe.keys, "Ctrl+Shift+K");
+        let desktop = effective(find("desktopToggle").unwrap(), &stored);
+        assert_eq!(desktop, Binding { keys: "Ctrl+Alt+D".into(), enabled: true });
         let toggle = effective(find("toggleIsland").unwrap(), &stored);
         assert!(!toggle.enabled);
         let plan = plan(&stored, never);
@@ -837,11 +836,12 @@ mod tests {
     #[test]
     fn the_command_line_names_an_action() {
         let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(from_args(&args(&["coucou", "--shortcut", "openChat"])), Some("openChat"));
+        assert_eq!(from_args(&args(&["coucou", "--shortcut", "muteToggle"])), Some("muteToggle"));
         assert_eq!(from_args(&args(&["coucou", "--shortcut", "wardrobeToggle"])), Some("wardrobeToggle"));
         assert_eq!(from_args(&args(&["coucou", "--shortcut"])), None);
         assert_eq!(from_args(&args(&["coucou", "--shortcut", "rm -rf"])), None);
         assert_eq!(from_args(&args(&["coucou", "--shortcut", "desktopToggle"])), Some("desktopToggle"));
+        assert_eq!(from_args(&args(&["coucou", "--shortcut", "openChat"])), None);
         assert_eq!(from_args(&args(&["coucou", "--shortcut", "attachFrontWindow"])), None);
         assert_eq!(from_args(&args(&["coucou"])), None);
     }

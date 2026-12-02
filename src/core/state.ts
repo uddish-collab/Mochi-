@@ -1,7 +1,7 @@
 // App state — mirror of AppState.swift (the parts the island needs).
 
 import type { BotEmoteName, BotStateName, IslandMode, IslandViewName } from "./layout";
-import type { EyeShape } from "../mochi/engine";
+import type { EyeShape } from "../momo/engine";
 import type { Bindings } from "./shortcuts";
 
 export type HostOs = "windows";
@@ -9,7 +9,7 @@ const DEFAULT_MAIN_PILL = "";
 type PlanUsage = unknown;
 type CodexPlanUsage = unknown;
 type FileDiff = { id: number; timestamp: number };
-import { DEFAULT_OUTFIT, type Outfit } from "../mochi/wardrobe";
+import { DEFAULT_OUTFIT, type Outfit } from "../momo/wardrobe";
 
 export type AgentSource = "claudeCode" | "n8n" | "agent";
 export type PillBadge = "approval" | "finished" | "error";
@@ -122,14 +122,14 @@ export interface Settings {
   /** Global shortcuts the user changed, by action id (see core/shortcuts.ts). */
   shortcuts: Bindings;
   /**
-   * Mochi's outfit: "auto" (dresses for the season), "none" or an outfit id.
-   * Same raw values as the Mac's "mochiOutfit"; read it through parseOutfit.
+   * Momo's outfit: "auto" (dresses for the season), "none" or an outfit id.
+   * Same raw values as the Mac's "momoOutfit"; read it through parseOutfit.
    */
-  mochiOutfit: string;
-  /** Outfit selection per focused Mochi/pill. Missing entries use mochiOutfit. */
-  mochiOutfits: Record<string, string>;
+  momoOutfit: string;
+  /** Outfit selection per focused Momo/pill. Missing entries use momoOutfit. */
+  momoOutfits: Record<string, string>;
   /**
-   * A colour of the user's own for a pill's Mochi, by pill ID ("#RRGGBB").
+   * A colour of the user's own for a pill's Momo, by pill ID ("#RRGGBB").
    * Empty means the catalog's colours; read it through core/pill-colors.ts.
    * Same key and values as the Mac's "pillColors".
    */
@@ -139,8 +139,8 @@ export interface Settings {
    * else English), or one of src/i18n's ten codes ("fr", "pt-BR", "zh-Hans"…).
    */
   language: string;
-  /** Mochi on the desktop. Rust owns it: whatever the page sends back is ignored. */
-  desktopMochi?: {
+  /** Momo on the desktop. Rust owns it: whatever the page sends back is ignored. */
+  desktopMomo?: {
     onDesktop: boolean;
     spot: { x: number; y: number; space: string } | null;
   };
@@ -168,8 +168,8 @@ export const DEFAULT_SETTINGS: Settings = {
   lmstudioUrl: "",
   customUrl: "",
   shortcuts: {},
-  mochiOutfit: DEFAULT_OUTFIT,
-  mochiOutfits: {},
+  momoOutfit: DEFAULT_OUTFIT,
+  momoOutfits: {},
   pillColors: {},
   language: "",
 };
@@ -231,12 +231,12 @@ class AppState {
   /** Rows in the list on screen, 0 when there is none (AppState.cardItemCount). */
   cardItemCount = 0;
   /**
-   * Mochi is out of the island — on the desktop, flying, or being dragged
-   * there — so the island's own Mochi is hidden (AppState.mochiOnDesktop).
+   * Momo is out of the island — on the desktop, flying, or being dragged
+   * there — so the island's own Momo is hidden (AppState.momoOnDesktop).
    */
-  mochiOnDesktop = false;
+  momoOnDesktop = false;
 
-  /** Outfit shown on Mochi while the pointer rests on a wardrobe button. */
+  /** Outfit shown on Momo while the pointer rests on a wardrobe button. */
   wardrobePreview: Outfit | null = null;
 
   lastActivity = performance.now();
@@ -367,13 +367,13 @@ class AppState {
     return DEFAULT_MAIN_PILL;
   }
 
-  /** The wardrobe belongs to the currently selected Mochi, not the whole app. */
-  get focusedMochiId(): string {
-    return this.focusId ?? "mochi";
+  /** The wardrobe belongs to the currently selected Momo, not the whole app. */
+  get focusedMomoId(): string {
+    return this.focusId ?? "momo";
   }
 
-  get focusedMochiOutfit(): string {
-    return this.settings.mochiOutfits[this.focusedMochiId] ?? this.settings.mochiOutfit;
+  get focusedMomoOutfit(): string {
+    return this.settings.momoOutfits[this.focusedMomoId] ?? this.settings.momoOutfit;
   }
 
   /**

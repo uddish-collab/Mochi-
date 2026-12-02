@@ -1,6 +1,6 @@
 [package]
-name = "Mochi"
-description = "Mochi for Windows — Mochi lives at the top of your screen"
+name = "Momo"
+description = "Momo for Windows — Momo lives at the top of your screen"
 authors = ["Uddish"]
 version.workspace = true
 edition.workspace = true

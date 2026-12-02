@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Mochi",
+  "productName": "Momo",
   "version": "3.0.0",
-  "identifier": "com.satoru.mochi",
+  "identifier": "com.satoru.momo",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -18,7 +18,7 @@
     "windows": [
       {
         "label": "island",
-        "title": "Mochi",
+        "title": "Momo",
         "url": "index.html",
         "width": 240,
         "height": 6,
@@ -49,8 +49,8 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
-    "shortDescription": "Mochi lives at the top of your screen",
-    "longDescription": "Mochi lives at the top of your screen and keeps a floating companion, wardrobe, and to-do list close while you work.",
+    "shortDescription": "Momo lives at the top of your screen",
+    "longDescription": "Momo lives at the top of your screen and keeps a floating companion, wardrobe, and to-do list close while you work.",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

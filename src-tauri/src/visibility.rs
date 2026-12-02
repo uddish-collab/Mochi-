@@ -1,4 +1,4 @@
-// Global show/hide for Mochi's island. Author: Uddish.
+// Global show/hide for Momo's island. Author: Uddish.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -8,8 +8,8 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 /// Edit this one line to change the hotkey.
 pub const TOGGLE_SHORTCUT: &str = "Ctrl+M";
 
-/// True while the user has hidden Mochi with the hotkey. The start-up routine in
-/// lib.rs checks it, so it never shows Mochi again against the user's wish.
+/// True while the user has hidden Momo with the hotkey. The start-up routine in
+/// lib.rs checks it, so it never shows Momo again against the user's wish.
 static USER_HID: AtomicBool = AtomicBool::new(false);
 
 pub fn user_hid() -> bool {
@@ -17,7 +17,7 @@ pub fn user_hid() -> bool {
 }
 
 /// Registers the toggle, and push-to-talk beside it: every place that has to put
-/// Mochi's own shortcuts back after the others were applied calls this one
+/// Momo's own shortcuts back after the others were applied calls this one
 /// function. Safe to call again: each drops its own registration first.
 pub fn register(app: &AppHandle) {
     if crate::platform::global_shortcuts_blocked().is_some() {

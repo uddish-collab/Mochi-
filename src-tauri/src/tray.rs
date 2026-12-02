@@ -9,12 +9,12 @@ use crate::island::WINDOW_LABEL;
 
 /// The menu's items, id and English label, in order.
 const ITEMS: [(&str, &str); 7] = [
-    ("open", n_("Open Mochi")),
+    ("open", n_("Open Momo")),
     ("recap", n_("Weekly recap")),
     ("wardrobe", n_("Wardrobe…")),
     ("settings", n_("Settings…")),
     ("pause", n_("Pause")),
-    ("show_hide", n_("Hide Mochi")),
+    ("show_hide", n_("Hide Momo")),
     ("quit", n_("Quit")),
 ];
 
@@ -36,8 +36,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     )?;
     app.manage(Items(items));
 
-    let mut builder = TrayIconBuilder::with_id("Mochi")
-        .tooltip("Mochi")
+    let mut builder = TrayIconBuilder::with_id("Momo")
+        .tooltip("Momo")
         .menu(&menu)
         .on_menu_event(|app: &AppHandle, event| match event.id.as_ref() {
             "quit" => app.exit(0),
@@ -74,8 +74,8 @@ pub fn retitle(app: &AppHandle) {
     let visible = win.is_visible().unwrap_or(true);
 
     for (label, item) in &items.0 {
-        if *label == "Hide Mochi" || *label == "Show Mochi" {
-            let text = if visible { t("Hide Mochi") } else { t("Show Mochi") };
+        if *label == "Hide Momo" || *label == "Show Momo" {
+            let text = if visible { t("Hide Momo") } else { t("Show Momo") };
             let _ = item.set_text(text);
         } else {
             let _ = item.set_text(t(label));
@@ -87,8 +87,8 @@ pub fn retitle(app: &AppHandle) {
 pub fn update_visibility_label(app: &AppHandle, visible: bool) {
     let Some(items) = app.try_state::<Items>() else { return };
     for (label, item) in &items.0 {
-        if label.contains("Hide") || label.contains("Show") || *label == "Hide Mochi" || *label == "Show Mochi" {
-            let new_text = if visible { t("Hide Mochi") } else { t("Show Mochi") };
+        if label.contains("Hide") || label.contains("Show") || *label == "Hide Momo" || *label == "Show Momo" {
+            let new_text = if visible { t("Hide Momo") } else { t("Show Momo") };
             let _ = item.set_text(new_text);
             break;
         }

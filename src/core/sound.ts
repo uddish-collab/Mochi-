@@ -7,7 +7,7 @@
 
 import { Bridge } from "./bridge";
 
-/** Goes to the console and Mochi's own log, so a silent greeting can be traced. */
+/** Goes to the console and Momo's own log, so a silent greeting can be traced. */
 const trace = (message: string) => {
   console.info(`sound: ${message}`);
   void Bridge.log(`sound: ${message}`);

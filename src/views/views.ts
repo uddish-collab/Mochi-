@@ -5,7 +5,7 @@ import { ICONS } from "./icons";
 import { State } from "../core/state";
 import { washRGBA, type IslandViewName, type Wash } from "../core/layout";
 import { buildWardrobe } from "./wardrobe";
-import type { Outfit, OutfitSelection } from "../mochi/wardrobe";
+import type { Outfit, OutfitSelection } from "../momo/wardrobe";
 import { t, tl } from "../i18n/i18n";
 export interface ViewActions {
   setView(v: IslandViewName): void;
@@ -32,7 +32,7 @@ export interface ViewActions {
   blip(): void;
   /** Wardrobe click: keeps the outfit ("auto" and "none" included). */
   chooseOutfit(selection: OutfitSelection): void;
-  /** Wardrobe hover: shows an outfit on Mochi without keeping it; null ends it. */
+  /** Wardrobe hover: shows an outfit on Momo without keeping it; null ends it. */
   previewOutfit(outfit: Outfit | null): void;
 }
 
@@ -95,7 +95,7 @@ function buildOverview(): ViewHost {
     h(
       "div",
       { style: "display:flex;flex-direction:column;gap:5px" },
-      h("div", { class: "title", text: "Mochi" }),
+      h("div", { class: "title", text: "Momo" }),
     ),
   );
   return { el: h("div", { class: "view" }, card(null, body)), sync() {} };

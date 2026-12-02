@@ -86,7 +86,7 @@ export class IslandStateMachine {
       case "hidden":
         break;
       case "petit":
-        // Compact Mochi stays visible until an explicit hide action.
+        // Compact Momo stays visible until an explicit hide action.
         break;
       case "home":
         this.scheduleHomeCollapse();

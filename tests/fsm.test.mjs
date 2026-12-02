@@ -291,7 +291,7 @@ test("a folded card keeps the compact island on screen until it is answered", ()
   fsm.mouseLeft();
   seconds(600);
   assert.equal(fsm.state, "home");
-  // Answered: the compact Mochi remains visible after it folds.
+  // Answered: the compact Momo remains visible after it folds.
   fsm.pinned = false;
   fsm.mouseLeft();
   seconds(15);

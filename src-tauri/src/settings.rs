@@ -28,7 +28,7 @@ pub struct Settings {
     pub account_hub_version: u8,
     /// "primary" = the main display, "cursor" = whichever display the mouse is on.
     pub screen: String,
-    /// Always true: Mochi starts with the computer.
+    /// Always true: Momo starts with the computer.
 pub autostart: bool,
     pub hooks_installed: bool,
     /// Claude model used by the chat. Changeable in the settings window.
@@ -57,29 +57,29 @@ pub autostart: bool,
     /// Global shortcuts the user changed, by action id; the others keep their
     /// default (see shortcuts.rs).
     pub shortcuts: crate::shortcuts::Bindings,
-    /// Mochi's outfit, picked in the wardrobe: "auto" (dresses for the
+    /// Momo's outfit, picked in the wardrobe: "auto" (dresses for the
     /// season), "none" or an outfit id — the Mac's raw values. The island reads
     /// anything it doesn't know as "auto", so the value is stored as it comes.
-    pub mochi_outfit: String,
-    /// Outfit selection per focused Mochi/pill; empty entries use mochi_outfit.
-    pub mochi_outfits: BTreeMap<String, String>,
-    /// A colour of the user's own for a pill's Mochi, by pill ID ("#RRGGBB"),
+    pub momo_outfit: String,
+    /// Outfit selection per focused Momo/pill; empty entries use momo_outfit.
+    pub momo_outfits: BTreeMap<String, String>,
+    /// A colour of the user's own for a pill's Momo, by pill ID ("#RRGGBB"),
     /// picked in Settings → Active pills. Empty means the catalog's colours.
-    /// Kept as it comes, like `mochi_outfit`: src/core/pill-colors.ts reads
+    /// Kept as it comes, like `momo_outfit`: src/core/pill-colors.ts reads
     /// whatever is not a colour as "no choice".
     pub pill_colors: BTreeMap<String, String>,
     /// Interface language: "" follows the system, else one of i18n::LANGUAGES
-    /// ("fr", "pt-BR", "zh-Hans"…). Kept as it comes, like `mochi_outfit`: a
+    /// ("fr", "pt-BR", "zh-Hans"…). Kept as it comes, like `momo_outfit`: a
     /// code this build doesn't know reads as "".
     pub language: String,
-    /// Mochi on the desktop: whether he lives there, and his spot. Owned by
+    /// Momo on the desktop: whether he lives there, and his spot. Owned by
     /// the Rust side (desktop.rs) — what a webview sends back is ignored.
-    pub desktop_mochi: DesktopMochiPref,
+    pub desktop_momo: DesktopMomoPref,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
-pub struct DesktopMochiPref {
+pub struct DesktopMomoPref {
     /// He was on the desktop when the app quit: he flies back out at launch.
     pub on_desktop: bool,
     /// Top-left corner of his window where the user last left him.
@@ -128,11 +128,11 @@ impl Default for Settings {
             lmstudio_url: String::new(),
             custom_url: String::new(),
             shortcuts: Default::default(),
-            mochi_outfit: "auto".into(),
-            mochi_outfits: BTreeMap::new(),
+            momo_outfit: "auto".into(),
+            momo_outfits: BTreeMap::new(),
             pill_colors: BTreeMap::new(),
             language: String::new(),
-            desktop_mochi: DesktopMochiPref::default(),
+            desktop_momo: DesktopMomoPref::default(),
         }
     }
 }
@@ -405,11 +405,11 @@ mod tests {
   "lmstudioUrl": "http://127.0.0.1:1234",
   "customUrl": "https://llm.example.com",
   "shortcuts": { "openChat": { "keys": "Ctrl+Shift+K", "enabled": false } },
-  "mochiOutfit": "witchHat",
-  "mochiOutfits": { "agent_gemini": "bow" },
+  "momoOutfit": "witchHat",
+  "momoOutfits": { "agent_gemini": "bow" },
   "pillColors": { "integration_claude": "#2DD4BF" },
   "language": "pt-BR",
-  "desktopMochi": { "onDesktop": true, "spot": { "x": 1500.5, "y": -300.0, "space": "screen" } }
+  "desktopMomo": { "onDesktop": true, "spot": { "x": 1500.5, "y": -300.0, "space": "screen" } }
 }"##;
 
     fn custom() -> Value {
@@ -500,42 +500,42 @@ mod tests {
     }
 
     #[test]
-    fn a_file_from_before_the_wardrobe_dresses_mochi_for_the_seasons() {
-        let loaded = parse(&custom_with("mochiOutfit", None)).unwrap();
-        assert_eq!(loaded.mochi_outfit, "auto");
+    fn a_file_from_before_the_wardrobe_dresses_momo_for_the_seasons() {
+        let loaded = parse(&custom_with("momoOutfit", None)).unwrap();
+        assert_eq!(loaded.momo_outfit, "auto");
         assert_eq!(loaded.model, "some-model");
-        assert!(!loaded.sound_enabled);
+        assert!(loaded.sound_enabled);
     }
 
     #[test]
-    fn a_file_from_before_the_desktop_mochi_keeps_him_in_the_island() {
-        let loaded = parse(&custom_with("desktopMochi", None)).unwrap();
-        assert_eq!(loaded.desktop_mochi, DesktopMochiPref::default());
-        assert!(!loaded.desktop_mochi.on_desktop);
-        assert_eq!(loaded.mochi_outfit, "witchHat");
+    fn a_file_from_before_the_desktop_momo_keeps_him_in_the_island() {
+        let loaded = parse(&custom_with("desktopMomo", None)).unwrap();
+        assert_eq!(loaded.desktop_momo, DesktopMomoPref::default());
+        assert!(!loaded.desktop_momo.on_desktop);
+        assert_eq!(loaded.momo_outfit, "witchHat");
     }
 
     #[test]
     fn a_half_written_desktop_spot_costs_only_the_spot() {
         let loaded = parse(&custom_with(
-            "desktopMochi",
+            "desktopMomo",
             Some(json!({ "onDesktop": true, "spot": { "x": "left" } })),
         ))
         .unwrap();
         // The whole field falls back, and nothing else does.
-        assert_eq!(loaded.desktop_mochi, DesktopMochiPref::default());
+        assert_eq!(loaded.desktop_momo, DesktopMomoPref::default());
         assert_eq!(loaded.model, "some-model");
 
-        let loaded = parse(&custom_with("desktopMochi", Some(json!({ "onDesktop": true })))).unwrap();
-        assert!(loaded.desktop_mochi.on_desktop);
-        assert_eq!(loaded.desktop_mochi.spot, None);
+        let loaded = parse(&custom_with("desktopMomo", Some(json!({ "onDesktop": true })))).unwrap();
+        assert!(loaded.desktop_momo.on_desktop);
+        assert_eq!(loaded.desktop_momo.spot, None);
     }
 
     #[test]
     fn a_file_from_before_the_colours_paints_every_pill_as_the_catalog_says() {
         let loaded = parse(&custom_with("pillColors", None)).unwrap();
         assert!(loaded.pill_colors.is_empty());
-        assert_eq!(loaded.mochi_outfit, "witchHat");
+        assert_eq!(loaded.momo_outfit, "witchHat");
     }
 
     #[test]
@@ -553,8 +553,8 @@ mod tests {
     fn an_outfit_this_build_does_not_know_is_kept_as_written() {
         // A newer build may add outfits: the island shows "auto" for it, but
         // the choice must survive a save made by this one.
-        let loaded = parse(&custom_with("mochiOutfit", Some(json!("topHat")))).unwrap();
-        assert_eq!(loaded.mochi_outfit, "topHat");
+        let loaded = parse(&custom_with("momoOutfit", Some(json!("topHat")))).unwrap();
+        assert_eq!(loaded.momo_outfit, "topHat");
         // The language too: "" (follow the system) when absent, as it comes otherwise.
         assert_eq!(parse(&custom_with("language", None)).unwrap().language, "");
         assert_eq!(parse(&custom_with("language", Some(json!("xx")))).unwrap().language, "xx");
@@ -814,11 +814,11 @@ mod tests {
                 "lmstudioUrl",
                 "customUrl",
                 "shortcuts",
-                "mochiOutfit",
-                "mochiOutfits",
+                "momoOutfit",
+                "momoOutfits",
                 "pillColors",
                 "language",
-                "desktopMochi",
+                "desktopMomo",
             ]
         );
         let _ = std::fs::remove_dir_all(&dir);

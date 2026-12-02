@@ -1,4 +1,4 @@
-// Coucou runs without a console window: Mochi is the whole UI.
+// Coucou runs without a console window: Momo is the whole UI.
 #![windows_subsystem = "windows"]
 
 fn main() {

@@ -199,16 +199,16 @@
    "ru": "Основной дисплей",
    "id": "Layar utama"
   },
-  "Mute or unmute Mochi": {
-   "zh-Hans": "静音或取消静音 Mochi",
-   "hi": "Mochi को म्यूट या अनम्यूट करें",
-   "es": "Silenciar o activar a Mochi",
-   "ar": "كتم صوت Mochi أو إلغاء كتمه",
-   "fr": "Couper ou remettre le son de Mochi",
-   "bn": "Mochi-কে মিউট বা আনমিউট করুন",
-   "pt-BR": "Silenciar ou ativar o som do Mochi",
-   "ru": "Выключить или включить звук Mochi",
-   "id": "Bisukan atau bunyikan Mochi"
+  "Mute or unmute Momo": {
+   "zh-Hans": "静音或取消静音 Momo",
+   "hi": "Momo को म्यूट या अनम्यूट करें",
+   "es": "Silenciar o activar a Momo",
+   "ar": "كتم صوت Momo أو إلغاء كتمه",
+   "fr": "Couper ou remettre le son de Momo",
+   "bn": "Momo-কে মিউট বা আনমিউট করুন",
+   "pt-BR": "Silenciar ou ativar o som do Momo",
+   "ru": "Выключить или включить звук Momo",
+   "id": "Bisukan atau bunyikan Momo"
   },
   "No display server was found, so global shortcuts are off.": {
    "zh-Hans": "未找到显示服务器，因此全局快捷键已关闭。",
@@ -375,16 +375,16 @@
    "ru": "Шарф",
    "id": "Syal"
   },
-  "Send Mochi to the desktop": {
-   "zh-Hans": "把 Mochi 送到桌面",
-   "hi": "Mochi को डेस्कटॉप पर भेजें",
-   "es": "Enviar a Mochi al escritorio",
-   "ar": "إرسال Mochi إلى سطح المكتب",
-   "fr": "Envoyer Mochi sur le bureau",
-   "bn": "Mochi-কে ডেস্কটপে পাঠান",
-   "pt-BR": "Enviar o Mochi para a área de trabalho",
-   "ru": "Отправить Mochi на рабочий стол",
-   "id": "Kirim Mochi ke desktop"
+  "Send Momo to the desktop": {
+   "zh-Hans": "把 Momo 送到桌面",
+   "hi": "Momo को डेस्कटॉप पर भेजें",
+   "es": "Enviar a Momo al escritorio",
+   "ar": "إرسال Momo إلى سطح المكتب",
+   "fr": "Envoyer Momo sur le bureau",
+   "bn": "Momo-কে ডেস্কটপে পাঠান",
+   "pt-BR": "Enviar o Momo para a área de trabalho",
+   "ru": "Отправить Momo на рабочий стол",
+   "id": "Kirim Momo ke desktop"
   },
   "Settings": {
    "zh-Hans": "设置",
@@ -573,49 +573,49 @@
    "ru": "{name} — {width}×{height} в точке {x},{y}",
    "id": "{name} — {width}×{height} di {x},{y}"
   },
-  "Open Mochi": {
-   "hi": "Mochi खोलें",
-   "bn": "Mochi খুলুন",
-   "ar": "افتح Mochi",
-   "id": "Buka Mochi",
-   "zh-Hans": "打开 Mochi",
-   "pt-BR": "Abrir o Mochi",
-   "ru": "Открыть Mochi",
-   "fr": "Ouvrir Mochi",
-   "es": "Abrir Mochi"
+  "Open Momo": {
+   "hi": "Momo खोलें",
+   "bn": "Momo খুলুন",
+   "ar": "افتح Momo",
+   "id": "Buka Momo",
+   "zh-Hans": "打开 Momo",
+   "pt-BR": "Abrir o Momo",
+   "ru": "Открыть Momo",
+   "fr": "Ouvrir Momo",
+   "es": "Abrir Momo"
   },
-  "Hide Mochi": {
-   "hi": "Mochi छिपाएँ",
-   "bn": "Mochi লুকান",
-   "ar": "إخفاء Mochi",
-   "id": "Sembunyikan Mochi",
-   "zh-Hans": "隐藏 Mochi",
-   "pt-BR": "Ocultar o Mochi",
-   "ru": "Скрыть Mochi",
-   "fr": "Masquer Mochi",
-   "es": "Ocultar Mochi"
+  "Hide Momo": {
+   "hi": "Momo छिपाएँ",
+   "bn": "Momo লুকান",
+   "ar": "إخفاء Momo",
+   "id": "Sembunyikan Momo",
+   "zh-Hans": "隐藏 Momo",
+   "pt-BR": "Ocultar o Momo",
+   "ru": "Скрыть Momo",
+   "fr": "Masquer Momo",
+   "es": "Ocultar Momo"
   },
-  "Show Mochi": {
-   "hi": "Mochi दिखाएँ",
-   "bn": "Mochi দেখান",
-   "ar": "إظهار Mochi",
-   "id": "Tampilkan Mochi",
-   "zh-Hans": "显示 Mochi",
-   "pt-BR": "Mostrar o Mochi",
-   "ru": "Показать Mochi",
-   "fr": "Afficher Mochi",
-   "es": "Mostrar Mochi"
+  "Show Momo": {
+   "hi": "Momo दिखाएँ",
+   "bn": "Momo দেখান",
+   "ar": "إظهار Momo",
+   "id": "Tampilkan Momo",
+   "zh-Hans": "显示 Momo",
+   "pt-BR": "Mostrar o Momo",
+   "ru": "Показать Momo",
+   "fr": "Afficher Momo",
+   "es": "Mostrar Momo"
   },
-  "Settings — Mochi": {
-   "zh-Hans": "设置 — Mochi",
-   "hi": "सेटिंग्स — Mochi",
-   "es": "Ajustes — Mochi",
-   "ar": "الإعدادات — Mochi",
-   "fr": "Réglages — Mochi",
-   "bn": "সেটিংস — Mochi",
-   "pt-BR": "Configurações — Mochi",
-   "ru": "Настройки — Mochi",
-   "id": "Pengaturan — Mochi"
+  "Settings — Momo": {
+   "zh-Hans": "设置 — Momo",
+   "hi": "सेटिंग्स — Momo",
+   "es": "Ajustes — Momo",
+   "ar": "الإعدادات — Momo",
+   "fr": "Réglages — Momo",
+   "bn": "সেটিংস — Momo",
+   "pt-BR": "Configurações — Momo",
+   "ru": "Настройки — Momo",
+   "id": "Pengaturan — Momo"
   }
  }
 }

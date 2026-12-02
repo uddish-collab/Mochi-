@@ -1,4 +1,4 @@
-// The island: DOM shell, sizing animation, Mochi placement, mouse handling.
+// The island: DOM shell, sizing animation, Momo placement, mouse handling.
 // Mirrors IslandRootView.swift + IslandWindowController.swift.
 
 import { invoke } from "@tauri-apps/api/core";
@@ -12,10 +12,10 @@ import {
 } from "../core/layout";
 import { Sound } from "../core/sound";
 import { State } from "../core/state";
-import { BotEngine, hexToRGB } from "../mochi/engine";
-import { Greeting } from "../mochi/greeting";
-import { createMiniBot, pruneMiniBots, syncMiniBotStates, tickMiniBots } from "../mochi/minibots";
-import { SeasonCache, parseOutfit } from "../mochi/wardrobe";
+import { BotEngine, hexToRGB } from "../momo/engine";
+import { Greeting } from "../momo/greeting";
+import { createMiniBot, pruneMiniBots, syncMiniBotStates, tickMiniBots } from "../momo/minibots";
+import { SeasonCache, parseOutfit } from "../momo/wardrobe";
 import { buildHeader, buildViews, type ViewActions, type ViewHost } from "../views/views";
 import { h, clear, svg } from "../views/dom";
 import { ICONS } from "../views/icons";
@@ -23,7 +23,7 @@ import { tl } from "../i18n/i18n";
 import { IslandStateMachine } from "./fsm";
 import { DesktopLink } from "./desktop";
 import type { ViewCommand } from "./shortcuts";
-import { DRAG_THRESHOLD } from "../mochi/desktop-logic";
+import { DRAG_THRESHOLD } from "../momo/desktop-logic";
 
 type TodoTask = { text: string; done: boolean };
 
@@ -31,7 +31,7 @@ const BOT_OVERHANG = 40;
 const BOT_SIDE = 24;
 const HIT_MARGIN = 14;
 const TODO_GAP = 12;
-const TODO_STORAGE_KEY = "mochi.todo-tasks.v1";
+const TODO_STORAGE_KEY = "momo.todo-tasks.v1";
 
 const modeOrder = (m: IslandMode) => (m === "hidden" ? 0 : m === "compact" ? 1 : 2);
 
@@ -374,7 +374,7 @@ export class Island {
 
   private buildSettingsPanel() {
     this.settingsPanelEl = h("div", {
-      id: "mochi-settings-panel",
+      id: "momo-settings-panel",
       style:
         "position:fixed;left:0;top:0;width:260px;box-sizing:border-box;" +
         "background:rgba(20,20,24,0.92);backdrop-filter:blur(24px) saturate(180%);" +
@@ -688,9 +688,9 @@ export class Island {
       isSettingsOpen: () => this.settingsOpen,
       blip: () => Sound.play("blip"),
       chooseOutfit: (selection) => {
-        const mochiId = State.focusedMochiId;
-        if (parseOutfit(State.focusedMochiOutfit) === selection) return;
-        State.settings.mochiOutfits = { ...State.settings.mochiOutfits, [mochiId]: selection };
+        const momoId = State.focusedMomoId;
+        if (parseOutfit(State.focusedMomoOutfit) === selection) return;
+        State.settings.momoOutfits = { ...State.settings.momoOutfits, [momoId]: selection };
         void Bridge.saveSettings(State.settings);
         Sound.play("pop");
         this.engine.triggerEmote("proud");
@@ -938,7 +938,7 @@ export class Island {
 
   flyOutOrHome() {
     const busy = State.mode === "expanded" && (State.view === "greeting");
-    if (busy && !State.mochiOnDesktop) return;
+    if (busy && !State.momoOnDesktop) return;
     this.desktop.flyOutOrHome();
   }
 
@@ -1058,7 +1058,7 @@ export class Island {
       if (e.button === 0 && this.isBotHit(e.clientX, e.clientY)) {
         this.botPress = { x: e.clientX, y: e.clientY };
       }
-      // Empty island space (not a control, not Mochi) drags the whole island.
+      // Empty island space (not a control, not Momo) drags the whole island.
       const target = e.target as HTMLElement | null;
       if (
         e.button === 0 &&
@@ -1213,7 +1213,7 @@ export class Island {
   }
 
   private isBotHit(x: number, y: number): boolean {
-    if (State.mochiOnDesktop) return false;
+    if (State.momoOnDesktop) return false;
     const rect = this.islandRect();
     const cx = rect.x + this.botCx.value;
     const cy = rect.y + this.botCy.value;
@@ -1332,7 +1332,7 @@ export class Island {
     this.botSize.target = p.diameter / 0.6;
 
     const greetingActive = State.mode === "expanded" && State.view === "greeting";
-    const away = State.mochiOnDesktop;
+    const away = State.momoOnDesktop;
     const visible = p.opacity > 0 && !greetingActive && !away;
     this.botCanvas.style.opacity = visible ? "1" : "0";
 
@@ -1387,7 +1387,7 @@ export class Island {
       }
     }
     const inWardrobe = State.mode === "expanded" && State.view === "wardrobe";
-    const outfit = State.wardrobePreview ?? this.seasons.get(parseOutfit(State.focusedMochiOutfit));
+    const outfit = State.wardrobePreview ?? this.seasons.get(parseOutfit(State.focusedMomoOutfit));
     this.engine.setOutfit(outfit, !inWardrobe);
     this.engine.update(dt);
     ctx.setTransform(dpr, 0, 0, dpr, BOT_SIDE * dpr, 0);

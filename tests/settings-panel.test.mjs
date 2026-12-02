@@ -17,7 +17,7 @@ test("settings panel: keep drop position while open and reset after close", () =
   };
 
   const island = new Island(root);
-  const panel = root.childNodes.find((n) => n.id === "mochi-settings-panel");
+  const panel = root.childNodes.find((n) => n.id === "momo-settings-panel");
   assert.ok(panel, "settings panel element exists");
   assert.equal(panel.style.display, "none", "panel starts closed");
 
@@ -145,7 +145,7 @@ test("settings panel: interactive controls do not initiate drag", () => {
 
   const island = new Island(root);
   island.openSettingsPanel();
-  const panel = root.childNodes.find((n) => n.id === "mochi-settings-panel");
+  const panel = root.childNodes.find((n) => n.id === "momo-settings-panel");
   const header = panel.childNodes.find((n) => n.id === "settings-panel-header");
 
   let dragStarted = false;
