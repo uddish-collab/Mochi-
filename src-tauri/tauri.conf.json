@@ -41,6 +41,7 @@
   },
   "bundle": {
     "active": true,
+    "publisher": "Uddish",
     "targets": ["nsis", "msi"],
     "icon": [
       "icons/32x32.png",
@@ -49,7 +50,7 @@
       "icons/icon.ico"
     ],
     "shortDescription": "Mochi lives at the top of your screen",
-    "longDescription": "Mochi lives at the top of your screen: it tracks your GitHub activity, opens VS Code, and keeps a floating companion and to-do list close while you work.",
+    "longDescription": "Mochi lives at the top of your screen and keeps a floating companion, wardrobe, and to-do list close while you work.",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

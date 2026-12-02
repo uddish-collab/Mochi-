@@ -33,3 +33,7 @@ The release installers are written to `release/`. To run the app during developm
 ```powershell
 npm run tauri dev
 ```
+
+## License
+
+MIT License — see [LICENSE](LICENSE). Forked from [Coucou](https://github.com/Louis-CFM/coucou) by Louis Raillé.
